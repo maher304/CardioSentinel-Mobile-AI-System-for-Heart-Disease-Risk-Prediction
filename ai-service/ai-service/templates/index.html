@@ -1,0 +1,1496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CardioSentinel — Patient Heart Disease Monitoring</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════
+   CARDIOSENTINEL — ICU-Grade Monitoring Dashboard
+   Dark clinical aesthetic with vivid accent signals
+   ═══════════════════════════════════════════════ */
+
+:root {
+  --bg-deep: #06080c;
+  --bg-panel: #0c1017;
+  --bg-card: #111822;
+  --bg-input: #0e1520;
+  --border: #1a2332;
+  --border-focus: #2a5a8a;
+  --text-primary: #e4e8f0;
+  --text-secondary: #7a8ba0;
+  --text-dim: #4a5568;
+  --accent-cyan: #00d4ff;
+  --accent-cyan-dim: rgba(0, 212, 255, 0.12);
+  --accent-green: #00f5a0;
+  --accent-green-dim: rgba(0, 245, 160, 0.10);
+  --accent-red: #ff3860;
+  --accent-red-dim: rgba(255, 56, 96, 0.10);
+  --accent-amber: #ffbe0b;
+  --accent-amber-dim: rgba(255, 190, 11, 0.10);
+  --accent-purple: #a855f7;
+  --gradient-risk-low: linear-gradient(135deg, #00f5a0, #00d4ff);
+  --gradient-risk-high: linear-gradient(135deg, #ff3860, #ff6b35);
+  --gradient-risk-moderate: linear-gradient(135deg, #ffbe0b, #ff8800);
+  --gradient-risk-critical: linear-gradient(135deg, #ff0044, #cc0033);
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --shadow-glow-cyan: 0 0 30px rgba(0, 212, 255, 0.15);
+  --shadow-glow-red: 0 0 30px rgba(255, 56, 96, 0.2);
+  --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.4);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: 14px; }
+
+body {
+  font-family: 'Outfit', sans-serif;
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Background texture */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 20% 50%, rgba(0, 212, 255, 0.03) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 20%, rgba(168, 85, 247, 0.02) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 80%, rgba(0, 245, 160, 0.02) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── HEADER ── */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(6, 8, 12, 0.85);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 2rem;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.header-logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  position: relative;
+}
+
+.header-logo::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+  opacity: 0.3;
+  filter: blur(8px);
+  z-index: -1;
+}
+
+.header-title {
+  font-weight: 700;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+  background: linear-gradient(to right, var(--text-primary), var(--accent-cyan));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.header-subtitle {
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-top: -2px;
+}
+
+.header-status {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.status-indicator {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-green);
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+
+.status-dot.offline { background: var(--accent-red); animation: none; }
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(0, 245, 160, 0.4); }
+  50% { opacity: 0.7; box-shadow: 0 0 0 6px rgba(0, 245, 160, 0); }
+}
+
+/* ── MAIN LAYOUT ── */
+.app {
+  position: relative;
+  z-index: 1;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 1.5rem 2rem 3rem;
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  grid-template-rows: auto auto 1fr;
+  gap: 1.5rem;
+}
+
+/* ── PANELS ── */
+.panel {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+}
+
+.panel-header {
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.panel-title {
+  font-weight: 600;
+  font-size: 0.9rem;
+  letter-spacing: -0.01em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel-title .icon {
+  font-size: 1rem;
+  opacity: 0.7;
+}
+
+.panel-body {
+  padding: 1.25rem;
+}
+
+/* ── INPUT PANEL (Left Column) ── */
+.input-panel {
+  grid-row: 1 / 4;
+}
+
+.input-section {
+  margin-bottom: 1.25rem;
+}
+
+.input-section:last-child { margin-bottom: 0; }
+
+.section-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-dim);
+  margin-bottom: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.section-label .tag {
+  font-size: 0.6rem;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+}
+
+.tag-wearable {
+  background: var(--accent-cyan-dim);
+  color: var(--accent-cyan);
+  border: 1px solid rgba(0, 212, 255, 0.2);
+}
+
+.tag-clinician {
+  background: var(--accent-amber-dim);
+  color: var(--accent-amber);
+  border: 1px solid rgba(255, 190, 11, 0.2);
+}
+
+.tag-profile {
+  background: var(--accent-purple);
+  background: rgba(168, 85, 247, 0.12);
+  color: var(--accent-purple);
+  border: 1px solid rgba(168, 85, 247, 0.2);
+}
+
+.form-group {
+  margin-bottom: 0.75rem;
+}
+
+.form-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+  font-weight: 400;
+}
+
+.form-label .unit {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  color: var(--text-dim);
+}
+
+.form-input, .form-select {
+  width: 100%;
+  padding: 8px 12px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  outline: none;
+}
+
+.form-input:focus, .form-select:focus {
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 0 3px var(--accent-cyan-dim);
+}
+
+.form-select {
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg width='10' height='6' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%237a8ba0' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 32px;
+}
+
+.form-select option {
+  background: var(--bg-card);
+  color: var(--text-primary);
+}
+
+/* ── BUTTONS ── */
+.btn-predict {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: var(--radius-md);
+  font-family: 'Outfit', sans-serif;
+  font-weight: 600;
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--accent-cyan), #0088cc);
+  color: #fff;
+  margin-top: 1rem;
+}
+
+.btn-predict:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-glow-cyan);
+}
+
+.btn-predict:active { transform: translateY(0); }
+
+.btn-predict.loading {
+  pointer-events: none;
+  opacity: 0.7;
+}
+
+.btn-predict.loading::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+  animation: shimmer 1.2s infinite;
+}
+
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+.btn-secondary {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-family: 'Outfit', sans-serif;
+  font-weight: 500;
+  font-size: 0.82rem;
+  cursor: pointer;
+  background: transparent;
+  color: var(--text-secondary);
+  transition: all 0.2s;
+  margin-top: 0.5rem;
+}
+
+.btn-secondary:hover {
+  border-color: var(--text-dim);
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+/* ── RESULT PANEL (Top Right) ── */
+.result-panel {
+  grid-column: 2;
+  min-height: 200px;
+}
+
+.result-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 2rem;
+  text-align: center;
+  color: var(--text-dim);
+}
+
+.result-empty .icon-large {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+  opacity: 0.3;
+}
+
+.result-empty p {
+  font-size: 0.85rem;
+  max-width: 300px;
+  line-height: 1.5;
+}
+
+/* Result content */
+.result-content { display: none; }
+.result-content.active { display: block; }
+
+.result-hero {
+  display: flex;
+  align-items: stretch;
+  gap: 1.5rem;
+  padding: 1.5rem;
+}
+
+.risk-gauge {
+  flex: 0 0 180px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.risk-circle {
+  width: 160px;
+  height: 160px;
+  position: relative;
+}
+
+.risk-circle svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.risk-circle-bg {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 8;
+}
+
+.risk-circle-fill {
+  fill: none;
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-dasharray: 440;
+  stroke-dashoffset: 440;
+  transition: stroke-dashoffset 1.5s cubic-bezier(0.25, 0.8, 0.25, 1),
+              stroke 0.5s ease;
+}
+
+.risk-circle-inner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.risk-score-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1;
+  transition: color 0.5s ease;
+}
+
+.risk-score-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--text-dim);
+  margin-top: 4px;
+}
+
+.risk-details {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1rem;
+}
+
+.risk-verdict {
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.risk-verdict-sub {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  margin-top: 4px;
+  line-height: 1.4;
+}
+
+.risk-badges {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.risk-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 500;
+  border: 1px solid;
+}
+
+.risk-badge.confidence {
+  background: var(--accent-cyan-dim);
+  color: var(--accent-cyan);
+  border-color: rgba(0, 212, 255, 0.2);
+}
+
+.risk-badge.inference {
+  background: rgba(168, 85, 247, 0.1);
+  color: var(--accent-purple);
+  border-color: rgba(168, 85, 247, 0.2);
+}
+
+.risk-badge.pipeline {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
+  border-color: var(--border);
+}
+
+/* Probability bars */
+.prob-bars {
+  display: flex;
+  gap: 1rem;
+  padding: 0 1.5rem 1.5rem;
+}
+
+.prob-bar-group {
+  flex: 1;
+}
+
+.prob-bar-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  margin-bottom: 6px;
+}
+
+.prob-bar-label .name { color: var(--text-secondary); }
+.prob-bar-label .value {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 500;
+}
+
+.prob-bar-track {
+  height: 6px;
+  background: var(--bg-deep);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.prob-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 1s cubic-bezier(0.25, 0.8, 0.25, 1);
+  width: 0;
+}
+
+.prob-bar-fill.healthy { background: var(--accent-green); }
+.prob-bar-fill.disease { background: var(--accent-red); }
+
+/* ── VITALS PANEL ── */
+.vitals-panel {
+  grid-column: 2;
+}
+
+.vitals-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+}
+
+.vital-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.75rem;
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+
+.vital-card:hover {
+  border-color: rgba(0, 212, 255, 0.2);
+}
+
+.vital-label {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-dim);
+  margin-bottom: 4px;
+}
+
+.vital-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: var(--accent-cyan);
+  line-height: 1.2;
+}
+
+.vital-unit {
+  font-size: 0.65rem;
+  color: var(--text-dim);
+  font-weight: 400;
+}
+
+.vital-source {
+  font-size: 0.6rem;
+  margin-top: 4px;
+  color: var(--text-dim);
+}
+
+/* ── WEARABLE SIMULATOR ── */
+.wearable-panel {
+  grid-column: 2;
+}
+
+.sim-controls {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.btn-sim {
+  padding: 7px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.btn-sim:hover {
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 0 2px var(--accent-cyan-dim);
+}
+
+.btn-sim.active {
+  background: var(--accent-cyan-dim);
+  border-color: var(--accent-cyan);
+  color: var(--accent-cyan);
+}
+
+.sim-status {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  color: var(--text-dim);
+  margin-left: auto;
+}
+
+/* ECG-like chart canvas */
+.ecg-canvas-wrap {
+  padding: 0.75rem 1.25rem 1rem;
+  position: relative;
+}
+
+.ecg-canvas-wrap canvas {
+  width: 100%;
+  height: 120px;
+  display: block;
+}
+
+.ecg-label {
+  position: absolute;
+  top: 1rem;
+  right: 1.5rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--text-dim);
+}
+
+/* ── HISTORY PANEL ── */
+.history-panel {
+  grid-column: 1 / -1;
+}
+
+.history-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+}
+
+.history-table thead {
+  position: sticky;
+  top: 0;
+}
+
+.history-table th {
+  text-align: left;
+  padding: 0.6rem 1rem;
+  font-weight: 600;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-dim);
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border);
+}
+
+.history-table td {
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid rgba(26, 35, 50, 0.5);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.history-table tr:hover td {
+  background: rgba(0, 212, 255, 0.02);
+}
+
+.history-table .risk-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.risk-pill.low { background: var(--accent-green-dim); color: var(--accent-green); }
+.risk-pill.moderate { background: var(--accent-amber-dim); color: var(--accent-amber); }
+.risk-pill.high { background: var(--accent-red-dim); color: var(--accent-red); }
+.risk-pill.critical { background: rgba(255, 0, 68, 0.15); color: #ff0044; }
+
+.history-empty {
+  text-align: center;
+  padding: 2rem;
+  color: var(--text-dim);
+  font-size: 0.82rem;
+}
+
+/* ── PIPELINE BADGE ── */
+.pipeline-flow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 1.5rem 1rem;
+  flex-wrap: wrap;
+}
+
+.pipeline-step {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.65rem;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+}
+
+.pipeline-arrow {
+  color: var(--text-dim);
+  font-size: 0.7rem;
+}
+
+/* ── ANIMATIONS ── */
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-in {
+  animation: fade-in 0.5s ease forwards;
+}
+
+.panel {
+  animation: slide-up 0.6s ease forwards;
+  opacity: 0;
+}
+
+.panel:nth-child(1) { animation-delay: 0.05s; }
+.panel:nth-child(2) { animation-delay: 0.1s; }
+.panel:nth-child(3) { animation-delay: 0.15s; }
+.panel:nth-child(4) { animation-delay: 0.2s; }
+.panel:nth-child(5) { animation-delay: 0.25s; }
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-dim); }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 900px) {
+  .app {
+    grid-template-columns: 1fr;
+    padding: 1rem;
+  }
+  .input-panel { grid-row: auto; }
+  .result-hero { flex-direction: column; align-items: center; }
+  .vitals-grid { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════ HEADER ═══════ -->
+<header class="header">
+  <div class="header-brand">
+    <div class="header-logo">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+      </svg>
+    </div>
+    <div>
+      <div class="header-title">CardioSentinel</div>
+      <div class="header-subtitle">IoT Patient Heart Disease Monitoring</div>
+    </div>
+  </div>
+  <div class="header-status">
+    <div class="status-indicator">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusText">Connecting...</span>
+    </div>
+    <div class="status-indicator">
+      <span style="color:var(--text-dim)">CASNN</span>
+      <span id="deviceLabel" style="color:var(--accent-cyan)">--</span>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════ MAIN ═══════ -->
+<main class="app">
+
+  <!-- ── INPUT PANEL ── -->
+  <div class="panel input-panel">
+    <div class="panel-header">
+      <div class="panel-title">
+        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+        Patient Input
+      </div>
+    </div>
+    <div class="panel-body">
+      <form id="predictForm" onsubmit="return false;">
+
+        <!-- Profile -->
+        <div class="input-section">
+          <div class="section-label">
+            Patient Profile
+            <span class="tag tag-profile">PROFILE</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Age <span class="unit">years</span></label>
+            <input type="number" class="form-input" name="age" value="55" min="20" max="100" step="1">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Sex</label>
+            <select class="form-select" name="sex">
+              <option value="1">Male</option>
+              <option value="0">Female</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Wearable -->
+        <div class="input-section">
+          <div class="section-label">
+            Wearable Readings
+            <span class="tag tag-wearable">IoT DEVICE</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Max Heart Rate <span class="unit">bpm</span></label>
+            <input type="number" class="form-input wearable-field" name="thalach" value="150" min="60" max="220" step="1">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Resting Blood Pressure <span class="unit">mmHg</span></label>
+            <input type="number" class="form-input wearable-field" name="trestbps" value="130" min="80" max="220" step="1">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Resting ECG</label>
+            <select class="form-select wearable-field" name="restecg">
+              <option value="0">Normal</option>
+              <option value="1">ST-T Abnormality</option>
+              <option value="2">LV Hypertrophy</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">ST Depression <span class="unit">mm</span></label>
+            <input type="number" class="form-input wearable-field" name="oldpeak" value="1.0" min="0" max="7" step="0.1">
+          </div>
+          <div class="form-group">
+            <label class="form-label">ST Slope</label>
+            <select class="form-select wearable-field" name="slope">
+              <option value="0">Upsloping</option>
+              <option value="1" selected>Flat</option>
+              <option value="2">Downsloping</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Clinician -->
+        <div class="input-section">
+          <div class="section-label">
+            Clinical Assessment
+            <span class="tag tag-clinician">CLINICIAN</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Chest Pain Type</label>
+            <select class="form-select" name="cp">
+              <option value="0">Typical Angina</option>
+              <option value="1">Atypical Angina</option>
+              <option value="2">Non-anginal Pain</option>
+              <option value="3">Asymptomatic</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Serum Cholesterol <span class="unit">mg/dl</span></label>
+            <input type="number" class="form-input" name="chol" value="240" min="100" max="600" step="1">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Fasting Blood Sugar > 120 mg/dl</label>
+            <select class="form-select" name="fbs">
+              <option value="0">No</option>
+              <option value="1">Yes</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Exercise-Induced Angina</label>
+            <select class="form-select" name="exang">
+              <option value="0">No</option>
+              <option value="1">Yes</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Major Vessels (fluoroscopy) <span class="unit">0-4</span></label>
+            <input type="number" class="form-input" name="ca" value="0" min="0" max="4" step="1">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Thalassemia</label>
+            <select class="form-select" name="thal">
+              <option value="0">Unknown</option>
+              <option value="1">Normal</option>
+              <option value="2" selected>Fixed Defect</option>
+              <option value="3">Reversible Defect</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- MLKF toggle -->
+        <div class="form-group" style="display:flex; align-items:center; gap:8px; margin-top:0.5rem;">
+          <input type="checkbox" id="mlkfToggle" name="apply_mlkf" style="accent-color:var(--accent-cyan);">
+          <label for="mlkfToggle" style="font-size:0.78rem; color:var(--text-secondary); cursor:pointer;">
+            Apply MLKF denoising
+          </label>
+        </div>
+
+        <button type="button" class="btn-predict" id="btnPredict" onclick="runPrediction()">
+          Analyze Patient
+        </button>
+        <button type="button" class="btn-secondary" onclick="loadSamplePatient()">
+          Load Sample Patient
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ── RESULT PANEL ── -->
+  <div class="panel result-panel">
+    <div class="panel-header">
+      <div class="panel-title">
+        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        Prediction Result
+      </div>
+      <span id="resultTimestamp" style="font-family:'JetBrains Mono',monospace; font-size:0.68rem; color:var(--text-dim);"></span>
+    </div>
+
+    <!-- Empty state -->
+    <div class="result-empty" id="resultEmpty">
+      <div class="icon-large">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.3">
+          <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+        </svg>
+      </div>
+      <p>Enter patient data and click <strong>Analyze Patient</strong> to get a heart disease risk prediction from the CASNN model.</p>
+    </div>
+
+    <!-- Result content -->
+    <div class="result-content" id="resultContent">
+      <div class="result-hero">
+        <div class="risk-gauge">
+          <div class="risk-circle">
+            <svg viewBox="0 0 160 160">
+              <circle class="risk-circle-bg" cx="80" cy="80" r="70"/>
+              <circle class="risk-circle-fill" id="riskCircle" cx="80" cy="80" r="70"/>
+            </svg>
+            <div class="risk-circle-inner">
+              <div class="risk-score-value" id="riskScoreValue">--</div>
+              <div class="risk-score-label">Risk Score</div>
+            </div>
+          </div>
+        </div>
+        <div class="risk-details">
+          <div>
+            <div class="risk-verdict" id="riskVerdict">--</div>
+            <div class="risk-verdict-sub" id="riskVerdictSub"></div>
+          </div>
+          <div class="risk-badges" id="riskBadges"></div>
+        </div>
+      </div>
+
+      <!-- Probability bars -->
+      <div class="prob-bars">
+        <div class="prob-bar-group">
+          <div class="prob-bar-label">
+            <span class="name">No Disease</span>
+            <span class="value" id="probHealthy" style="color:var(--accent-green)">--</span>
+          </div>
+          <div class="prob-bar-track">
+            <div class="prob-bar-fill healthy" id="barHealthy"></div>
+          </div>
+        </div>
+        <div class="prob-bar-group">
+          <div class="prob-bar-label">
+            <span class="name">Heart Disease</span>
+            <span class="value" id="probDisease" style="color:var(--accent-red)">--</span>
+          </div>
+          <div class="prob-bar-track">
+            <div class="prob-bar-fill disease" id="barDisease"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pipeline -->
+      <div class="pipeline-flow" id="pipelineFlow"></div>
+    </div>
+  </div>
+
+  <!-- ── VITALS PANEL ── -->
+  <div class="panel vitals-panel">
+    <div class="panel-header">
+      <div class="panel-title">
+        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+        Feature Overview
+      </div>
+    </div>
+    <div class="vitals-grid" id="vitalsGrid">
+      <!-- Filled dynamically -->
+    </div>
+  </div>
+
+  <!-- ── WEARABLE SIMULATOR ── -->
+  <div class="panel wearable-panel">
+    <div class="panel-header">
+      <div class="panel-title">
+        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+        Wearable Device Simulator
+      </div>
+    </div>
+    <div class="sim-controls">
+      <button class="btn-sim" id="btnSimToggle" onclick="toggleSimulator()">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Start
+      </button>
+      <button class="btn-sim" onclick="sendSingleReading()">
+        Send Single
+      </button>
+      <div class="sim-status" id="simStatus">Idle</div>
+    </div>
+    <div class="ecg-canvas-wrap">
+      <canvas id="ecgCanvas"></canvas>
+      <div class="ecg-label" id="ecgLabel">HR: -- bpm</div>
+    </div>
+  </div>
+
+  <!-- ── HISTORY PANEL ── -->
+  <div class="panel history-panel">
+    <div class="panel-header">
+      <div class="panel-title">
+        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Prediction History
+      </div>
+    </div>
+    <div style="max-height: 300px; overflow-y: auto;">
+      <table class="history-table">
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Risk Score</th>
+            <th>Level</th>
+            <th>Confidence</th>
+            <th>Verdict</th>
+            <th>Inference</th>
+          </tr>
+        </thead>
+        <tbody id="historyBody">
+          <tr><td colspan="6" class="history-empty">No predictions yet</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+
+<!-- ═══════ SCRIPTS ═══════ -->
+<script>
+// ── State ──
+let simRunning = false;
+let simInterval = null;
+let ecgData = [];
+const ECG_MAX = 200;
+
+// ECG template for realistic waveform (PQRST complex)
+const ECG_TEMPLATE = [
+  0,0,0,0,0,0.1,0.15,0.1,0,0,                    // baseline + P wave
+  -0.05,0,0.05,-0.1,0,1.0,-0.3,0.1,0.05,0,        // QRS complex
+  0,0,0.05,0.15,0.25,0.3,0.25,0.15,0.05,0,         // T wave
+  0,0,0,0,0,0,0,0,0,0                               // baseline
+];
+
+// ── Init ──
+window.addEventListener('DOMContentLoaded', async () => {
+  await checkStatus();
+  initECG();
+  buildVitals();
+  setInterval(checkStatus, 10000);
+});
+
+// ── API helpers ──
+async function api(path, opts = {}) {
+  const res = await fetch(path, {
+    headers: { 'Content-Type': 'application/json' },
+    ...opts,
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || 'API error');
+  }
+  return res.json();
+}
+
+async function checkStatus() {
+  try {
+    const data = await api('/api/status');
+    document.getElementById('statusDot').className = data.model_loaded ? 'status-dot' : 'status-dot offline';
+    document.getElementById('statusText').textContent = data.model_loaded ? 'Model Online' : 'Model Not Loaded';
+    document.getElementById('deviceLabel').textContent = data.device.toUpperCase();
+  } catch {
+    document.getElementById('statusDot').className = 'status-dot offline';
+    document.getElementById('statusText').textContent = 'Offline';
+  }
+}
+
+// ── Prediction ──
+async function runPrediction() {
+  const btn = document.getElementById('btnPredict');
+  btn.classList.add('loading');
+  btn.textContent = 'Analyzing...';
+
+  try {
+    const form = document.getElementById('predictForm');
+    const fd = new FormData(form);
+    const body = {};
+    for (const [k, v] of fd.entries()) {
+      if (k === 'apply_mlkf') {
+        body[k] = true;
+        continue;
+      }
+      body[k] = parseFloat(v);
+    }
+    if (!body.apply_mlkf) body.apply_mlkf = false;
+
+    const result = await api('/api/predict', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+
+    displayResult(result);
+    addToHistory(result);
+    updateVitals(result.features_used);
+  } catch (err) {
+    alert('Prediction failed: ' + err.message);
+  } finally {
+    btn.classList.remove('loading');
+    btn.textContent = 'Analyze Patient';
+  }
+}
+
+function displayResult(r) {
+  document.getElementById('resultEmpty').style.display = 'none';
+  const content = document.getElementById('resultContent');
+  content.classList.add('active');
+  content.style.animation = 'none';
+  content.offsetHeight; // reflow
+  content.style.animation = 'fade-in 0.5s ease forwards';
+
+  // Risk score (0-100)
+  const pct = Math.round(r.risk_score * 100);
+  document.getElementById('riskScoreValue').textContent = pct + '%';
+
+  // Color by risk level
+  const colors = {
+    low: 'var(--accent-green)',
+    moderate: 'var(--accent-amber)',
+    high: 'var(--accent-red)',
+    critical: '#ff0044',
+  };
+  const color = colors[r.risk_level] || 'var(--accent-cyan)';
+  document.getElementById('riskScoreValue').style.color = color;
+
+  // Circle gauge
+  const circle = document.getElementById('riskCircle');
+  const circumference = 2 * Math.PI * 70; // r=70
+  circle.style.stroke = color;
+  circle.style.strokeDasharray = circumference;
+  circle.style.strokeDashoffset = circumference - (r.risk_score * circumference);
+
+  // Verdict
+  document.getElementById('riskVerdict').textContent = r.prediction_label;
+  document.getElementById('riskVerdict').style.color = r.prediction === 1 ? 'var(--accent-red)' : 'var(--accent-green)';
+
+  const subTexts = {
+    low: 'Patient shows low cardiovascular risk based on the provided clinical and IoT data.',
+    moderate: 'Elevated indicators detected. Consider further clinical evaluation.',
+    high: 'Significant risk factors identified. Recommend immediate clinical follow-up.',
+    critical: 'Critical risk level. Urgent medical attention recommended.',
+  };
+  document.getElementById('riskVerdictSub').textContent = subTexts[r.risk_level] || '';
+
+  // Badges
+  const badges = document.getElementById('riskBadges');
+  badges.innerHTML = `
+    <span class="risk-badge confidence">Confidence: ${(r.confidence * 100).toFixed(1)}%</span>
+    <span class="risk-badge inference">Inference: ${r.inference_time_ms.toFixed(1)}ms</span>
+    <span class="risk-badge pipeline">${r.pipeline.length} pipeline steps</span>
+  `;
+
+  // Probability bars
+  const pH = r.probabilities.no_disease * 100;
+  const pD = r.probabilities.disease * 100;
+  document.getElementById('probHealthy').textContent = pH.toFixed(1) + '%';
+  document.getElementById('probDisease').textContent = pD.toFixed(1) + '%';
+  // Animate bars
+  setTimeout(() => {
+    document.getElementById('barHealthy').style.width = pH + '%';
+    document.getElementById('barDisease').style.width = pD + '%';
+  }, 100);
+
+  // Pipeline
+  const pf = document.getElementById('pipelineFlow');
+  pf.innerHTML = r.pipeline.map((step, i) => {
+    const arrow = i < r.pipeline.length - 1 ? '<span class="pipeline-arrow">&rarr;</span>' : '';
+    return `<span class="pipeline-step">${step}</span>${arrow}`;
+  }).join('');
+
+  // Timestamp
+  const ts = new Date(r.timestamp);
+  document.getElementById('resultTimestamp').textContent = ts.toLocaleTimeString();
+}
+
+// ── History ──
+function addToHistory(r) {
+  const tbody = document.getElementById('historyBody');
+  if (tbody.querySelector('.history-empty')) {
+    tbody.innerHTML = '';
+  }
+
+  const ts = new Date(r.timestamp);
+  const row = document.createElement('tr');
+  row.style.animation = 'fade-in 0.3s ease forwards';
+  row.innerHTML = `
+    <td>${ts.toLocaleTimeString()}</td>
+    <td style="color:${r.risk_score > 0.5 ? 'var(--accent-red)' : 'var(--accent-green)'}">${(r.risk_score * 100).toFixed(1)}%</td>
+    <td><span class="risk-pill ${r.risk_level}">${r.risk_level}</span></td>
+    <td>${(r.confidence * 100).toFixed(1)}%</td>
+    <td style="color:${r.prediction === 1 ? 'var(--accent-red)' : 'var(--accent-green)'}">${r.prediction_label}</td>
+    <td>${r.inference_time_ms.toFixed(1)}ms</td>
+  `;
+  tbody.insertBefore(row, tbody.firstChild);
+
+  // Keep max 20 rows
+  while (tbody.children.length > 20) {
+    tbody.removeChild(tbody.lastChild);
+  }
+}
+
+// ── Vitals Grid ──
+const VITAL_CONFIG = [
+  { key: 'thalach', label: 'Heart Rate', unit: 'bpm', color: 'var(--accent-red)' },
+  { key: 'trestbps', label: 'Blood Pressure', unit: 'mmHg', color: 'var(--accent-cyan)' },
+  { key: 'chol', label: 'Cholesterol', unit: 'mg/dl', color: 'var(--accent-amber)' },
+  { key: 'oldpeak', label: 'ST Depression', unit: 'mm', color: 'var(--accent-purple)' },
+  { key: 'age', label: 'Age', unit: 'yrs', color: 'var(--text-secondary)' },
+  { key: 'ca', label: 'Major Vessels', unit: '', color: 'var(--accent-cyan)' },
+];
+
+function buildVitals() {
+  const grid = document.getElementById('vitalsGrid');
+  grid.innerHTML = VITAL_CONFIG.map(v => `
+    <div class="vital-card" id="vital-${v.key}">
+      <div class="vital-label">${v.label}</div>
+      <div class="vital-value" style="color:${v.color}">
+        <span id="vval-${v.key}">--</span>
+        <span class="vital-unit">${v.unit}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function updateVitals(features) {
+  VITAL_CONFIG.forEach(v => {
+    const el = document.getElementById('vval-' + v.key);
+    if (el && features[v.key] !== undefined) {
+      const val = features[v.key];
+      el.textContent = Number.isInteger(val) ? val : val.toFixed(1);
+    }
+  });
+}
+
+// ── Sample patients ──
+const SAMPLES = [
+  { age: 63, sex: 1, cp: 3, trestbps: 145, chol: 233, fbs: 1, restecg: 0, thalach: 150, exang: 0, oldpeak: 2.3, slope: 0, ca: 0, thal: 1, _label: 'High-risk male, 63' },
+  { age: 37, sex: 1, cp: 2, trestbps: 130, chol: 250, fbs: 0, restecg: 1, thalach: 187, exang: 0, oldpeak: 3.5, slope: 0, ca: 0, thal: 2, _label: 'Young male, non-anginal' },
+  { age: 56, sex: 0, cp: 1, trestbps: 120, chol: 236, fbs: 0, restecg: 1, thalach: 178, exang: 0, oldpeak: 0.8, slope: 2, ca: 0, thal: 2, _label: 'Female, 56, atypical angina' },
+  { age: 70, sex: 1, cp: 0, trestbps: 160, chol: 286, fbs: 0, restecg: 0, thalach: 108, exang: 1, oldpeak: 1.5, slope: 1, ca: 3, thal: 2, _label: 'Elderly male, typical angina' },
+  { age: 45, sex: 0, cp: 1, trestbps: 112, chol: 160, fbs: 0, restecg: 1, thalach: 138, exang: 0, oldpeak: 0.0, slope: 1, ca: 0, thal: 2, _label: 'Healthy female, 45' },
+];
+
+let sampleIdx = 0;
+function loadSamplePatient() {
+  const s = SAMPLES[sampleIdx % SAMPLES.length];
+  sampleIdx++;
+  const form = document.getElementById('predictForm');
+  Object.keys(s).forEach(k => {
+    if (k.startsWith('_')) return;
+    const el = form.elements[k];
+    if (el) el.value = s[k];
+  });
+}
+
+// ── ECG Canvas ──
+let ecgCanvas, ecgCtx;
+function initECG() {
+  ecgCanvas = document.getElementById('ecgCanvas');
+  ecgCtx = ecgCanvas.getContext('2d');
+  resizeECG();
+  window.addEventListener('resize', resizeECG);
+  // Fill with flat line
+  ecgData = new Array(ECG_MAX).fill(0);
+  drawECG();
+}
+
+function resizeECG() {
+  const wrap = ecgCanvas.parentElement;
+  ecgCanvas.width = wrap.clientWidth - 40;
+  ecgCanvas.height = 120;
+}
+
+function drawECG() {
+  const w = ecgCanvas.width;
+  const h = ecgCanvas.height;
+  const ctx = ecgCtx;
+
+  ctx.clearRect(0, 0, w, h);
+
+  // Grid
+  ctx.strokeStyle = 'rgba(0, 212, 255, 0.06)';
+  ctx.lineWidth = 0.5;
+  for (let x = 0; x < w; x += 20) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+  }
+  for (let y = 0; y < h; y += 20) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+  }
+
+  // ECG line
+  if (ecgData.length < 2) return;
+  const midY = h / 2;
+  const ampScale = h * 0.35;
+  const step = w / (ECG_MAX - 1);
+
+  ctx.beginPath();
+  ctx.strokeStyle = 'var(--accent-green)';
+  ctx.lineWidth = 2;
+  ctx.shadowColor = 'rgba(0, 245, 160, 0.5)';
+  ctx.shadowBlur = 6;
+
+  for (let i = 0; i < ecgData.length; i++) {
+    const x = i * step;
+    const y = midY - ecgData[i] * ampScale;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+}
+
+// ── Wearable Simulator ──
+let simBeat = 0;
+function toggleSimulator() {
+  const btn = document.getElementById('btnSimToggle');
+  if (simRunning) {
+    clearInterval(simInterval);
+    simRunning = false;
+    btn.classList.remove('active');
+    btn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg> Start';
+    document.getElementById('simStatus').textContent = 'Stopped';
+  } else {
+    simRunning = true;
+    simBeat = 0;
+    btn.classList.add('active');
+    btn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg> Pause';
+    document.getElementById('simStatus').textContent = 'Streaming...';
+
+    // Generate ECG at ~60fps, send readings every 2s
+    let sendCounter = 0;
+    simInterval = setInterval(() => {
+      // Add ECG point
+      const templateIdx = simBeat % ECG_TEMPLATE.length;
+      const noise = (Math.random() - 0.5) * 0.03;
+      ecgData.push(ECG_TEMPLATE[templateIdx] + noise);
+      if (ecgData.length > ECG_MAX) ecgData.shift();
+      simBeat++;
+      drawECG();
+
+      // Derive HR from beat timing (simulated)
+      const baseHR = parseFloat(document.querySelector('[name="thalach"]').value) || 150;
+      const hr = baseHR + Math.sin(simBeat * 0.02) * 5 + (Math.random() - 0.5) * 3;
+      document.getElementById('ecgLabel').textContent = `HR: ${Math.round(hr)} bpm`;
+
+      // Send wearable data every 2 seconds (~120 frames)
+      sendCounter++;
+      if (sendCounter >= 120) {
+        sendCounter = 0;
+        sendWearableReading(hr);
+      }
+    }, 1000 / 60);
+  }
+}
+
+async function sendWearableReading(hr) {
+  const bp = parseFloat(document.querySelector('[name="trestbps"]').value) || 130;
+  const bpNoise = bp + (Math.random() - 0.5) * 4;
+
+  try {
+    await api('/api/wearable', {
+      method: 'POST',
+      body: JSON.stringify({
+        device_id: 'sim-wearable-001',
+        thalach: Math.round(hr),
+        trestbps: Math.round(bpNoise),
+      }),
+    });
+    document.getElementById('simStatus').textContent =
+      `Streaming... HR:${Math.round(hr)} BP:${Math.round(bpNoise)}`;
+
+    // Update form fields with simulated values
+    document.querySelector('[name="thalach"]').value = Math.round(hr);
+    document.querySelector('[name="trestbps"]').value = Math.round(bpNoise);
+  } catch (e) {
+    document.getElementById('simStatus').textContent = 'Send failed: ' + e.message;
+  }
+}
+
+async function sendSingleReading() {
+  const hr = parseFloat(document.querySelector('[name="thalach"]').value) || 150;
+  await sendWearableReading(hr);
+}
+</script>
+
+</body>
+</html>

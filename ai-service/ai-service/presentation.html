@@ -1,0 +1,1630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PFA Presentation — IoT Patient Heart Disease Monitoring with CASNN</title>
+<style>
+/* ══════════════════════════════════════
+   PFA PRESENTATION — Slide System
+   Arrow keys / click to navigate
+   ══════════════════════════════════════ */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+:root {
+  --bg: #0a0e17;
+  --bg-card: #111827;
+  --bg-code: #0d1117;
+  --border: #1e293b;
+  --text: #e2e8f0;
+  --text-dim: #94a3b8;
+  --text-muted: #64748b;
+  --accent: #3b82f6;
+  --accent2: #06b6d4;
+  --green: #10b981;
+  --red: #ef4444;
+  --amber: #f59e0b;
+  --purple: #8b5cf6;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { height: 100%; overflow: hidden; }
+
+body {
+  font-family: 'Inter', -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Slide Container ── */
+.deck { position: relative; width: 100vw; height: 100vh; }
+
+.slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 60px 80px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(40px);
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+
+.slide.active {
+  opacity: 1;
+  pointer-events: all;
+  transform: translateX(0);
+}
+
+.slide.exiting {
+  opacity: 0;
+  transform: translateX(-40px);
+}
+
+/* ── Typography ── */
+h1 {
+  font-size: 2.8rem;
+  font-weight: 800;
+  line-height: 1.15;
+  margin-bottom: 24px;
+  letter-spacing: -0.02em;
+}
+
+h1 .highlight { color: var(--accent); }
+h1 .highlight2 { color: var(--accent2); }
+
+h2 {
+  font-size: 2rem;
+  font-weight: 700;
+  margin-bottom: 20px;
+  color: var(--accent);
+  letter-spacing: -0.01em;
+}
+
+h3 {
+  font-size: 1.3rem;
+  font-weight: 600;
+  margin-bottom: 12px;
+  color: var(--accent2);
+}
+
+p, li {
+  font-size: 1.1rem;
+  line-height: 1.7;
+  color: var(--text-dim);
+}
+
+li { margin-bottom: 8px; }
+
+.subtitle {
+  font-size: 1.3rem;
+  color: var(--text-muted);
+  margin-bottom: 32px;
+  font-weight: 400;
+}
+
+strong { color: var(--text); font-weight: 600; }
+
+/* ── Layout Helpers ── */
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+  margin-top: 16px;
+}
+
+.three-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 24px;
+  margin-top: 16px;
+}
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+}
+
+.card-accent {
+  border-left: 3px solid var(--accent);
+}
+
+.card-green { border-left: 3px solid var(--green); }
+.card-red { border-left: 3px solid var(--red); }
+.card-amber { border-left: 3px solid var(--amber); }
+.card-purple { border-left: 3px solid var(--purple); }
+
+/* ── Code Blocks ── */
+code, .mono {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.9rem;
+}
+
+.code-block {
+  background: var(--bg-code);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px 20px;
+  overflow-x: auto;
+  margin: 12px 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: #c9d1d9;
+}
+
+/* ── Tables ── */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0;
+  font-size: 0.95rem;
+}
+
+th {
+  text-align: left;
+  padding: 10px 14px;
+  background: var(--bg-card);
+  color: var(--accent);
+  font-weight: 600;
+  border-bottom: 2px solid var(--border);
+}
+
+td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-dim);
+}
+
+tr:hover td { background: rgba(59, 130, 246, 0.04); }
+
+.best-row td {
+  color: var(--green);
+  font-weight: 600;
+  background: rgba(16, 185, 129, 0.06);
+}
+
+/* ── Tags / Badges ── */
+.tag {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.tag-green { background: rgba(16,185,129,0.15); color: var(--green); }
+.tag-red { background: rgba(239,68,68,0.15); color: var(--red); }
+.tag-amber { background: rgba(245,158,11,0.15); color: var(--amber); }
+.tag-blue { background: rgba(59,130,246,0.15); color: var(--accent); }
+.tag-purple { background: rgba(139,92,246,0.15); color: var(--purple); }
+
+/* ── Pipeline Diagram ── */
+.pipeline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 20px 0;
+  flex-wrap: wrap;
+}
+
+.pipeline-step {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 20px;
+  text-align: center;
+  min-width: 130px;
+}
+
+.pipeline-step .step-title {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.pipeline-step .step-desc {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.pipeline-arrow {
+  font-size: 1.5rem;
+  color: var(--text-muted);
+}
+
+/* ── Stat Boxes ── */
+.stat-box {
+  text-align: center;
+  padding: 20px;
+}
+
+.stat-value {
+  font-size: 2.6rem;
+  font-weight: 800;
+  color: var(--accent);
+  line-height: 1;
+}
+
+.stat-value.green { color: var(--green); }
+.stat-value.red { color: var(--red); }
+.stat-value.amber { color: var(--amber); }
+.stat-value.purple { color: var(--purple); }
+
+.stat-label {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-top: 8px;
+  font-weight: 500;
+}
+
+/* ── Architecture Diagram (ASCII-style) ── */
+.arch-diagram {
+  background: var(--bg-code);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px 24px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.8rem;
+  line-height: 1.7;
+  color: #8b949e;
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.arch-diagram .hl { color: var(--accent); font-weight: 700; }
+.arch-diagram .hl2 { color: var(--accent2); font-weight: 700; }
+.arch-diagram .hlg { color: var(--green); font-weight: 700; }
+.arch-diagram .hlr { color: var(--red); font-weight: 700; }
+.arch-diagram .hla { color: var(--amber); font-weight: 700; }
+
+/* ── Navigation ── */
+.nav-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 30px;
+  background: rgba(10, 14, 23, 0.9);
+  backdrop-filter: blur(10px);
+  border-top: 1px solid var(--border);
+  z-index: 100;
+}
+
+.nav-bar .page-info {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.nav-bar button {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 8px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+
+.nav-bar button:hover { border-color: var(--accent); color: var(--accent); }
+.nav-bar button:disabled { opacity: 0.3; cursor: default; }
+
+.progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  transition: width 0.4s ease;
+  z-index: 100;
+}
+
+/* ── Title Slide Special ── */
+.title-slide {
+  text-align: center;
+  justify-content: center;
+  align-items: center;
+}
+
+.title-slide h1 {
+  font-size: 3.2rem;
+  margin-bottom: 16px;
+}
+
+.title-slide .authors {
+  font-size: 1.1rem;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.title-slide .institution {
+  font-size: 0.95rem;
+  color: var(--text-muted);
+  margin-bottom: 24px;
+}
+
+.title-slide .date {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.title-badge {
+  display: inline-block;
+  padding: 6px 16px;
+  background: rgba(59,130,246,0.12);
+  border: 1px solid rgba(59,130,246,0.3);
+  border-radius: 20px;
+  font-size: 0.85rem;
+  color: var(--accent);
+  font-weight: 600;
+  margin-bottom: 20px;
+}
+
+/* ── Annotations ── */
+.note {
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.2);
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 0.9rem;
+  color: var(--amber);
+  margin-top: 16px;
+}
+
+.note-blue {
+  background: rgba(59, 130, 246, 0.08);
+  border: 1px solid rgba(59, 130, 246, 0.2);
+  color: var(--accent);
+}
+
+.note-green {
+  background: rgba(16, 185, 129, 0.08);
+  border: 1px solid rgba(16, 185, 129, 0.2);
+  color: var(--green);
+}
+
+/* ── Scrollable content for dense slides ── */
+.scroll-content {
+  overflow-y: auto;
+  max-height: calc(100vh - 180px);
+  padding-right: 12px;
+}
+
+.scroll-content::-webkit-scrollbar { width: 4px; }
+.scroll-content::-webkit-scrollbar-track { background: transparent; }
+.scroll-content::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+.small { font-size: 0.85rem; }
+.mt-8 { margin-top: 8px; }
+.mt-16 { margin-top: 16px; }
+.mt-24 { margin-top: 24px; }
+.mb-8 { margin-bottom: 8px; }
+.mb-16 { margin-bottom: 16px; }
+.center { text-align: center; }
+
+ul { padding-left: 24px; }
+ul li { list-style: none; position: relative; padding-left: 16px; }
+ul li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+</style>
+</head>
+<body>
+
+<div class="progress-bar" id="progressBar"></div>
+
+<div class="deck" id="deck">
+
+<!-- ════════════════════════════════════════════════
+     SLIDE 1: TITLE
+     ════════════════════════════════════════════════ -->
+<div class="slide title-slide active" data-slide="0">
+  <div class="title-badge">Projet de Fin d'Annee 2025-2026</div>
+  <h1>
+    IoT Patient <span class="highlight">Heart Disease</span> Monitoring<br>
+    with <span class="highlight2">CASNN</span>
+  </h1>
+  <p class="subtitle" style="max-width:700px; margin: 0 auto 16px;">
+    An Efficient IoT-based Patient Monitoring System for Heart Disease Prediction
+    using Optimized Cell Attention based Spiking Neural Network
+  </p>
+  <p class="authors">Presented by: <strong>Adam Amara</strong>, <strong>Amine Hizi</strong> &amp; <strong>Maher Ben Ammar</strong></p>
+  <p class="institution"><strong>ENIS</strong> &mdash; Ecole Nationale d'Ingenieurs de Sfax</p>
+  <p class="date">Academic Year 2025 &ndash; 2026</p>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SLIDE 2: TABLE OF CONTENTS
+     ════════════════════════════════════════════════ -->
+<div class="slide" data-slide="1">
+  <h2>Outline</h2>
+  <div class="two-col" style="margin-top: 24px;">
+    <div>
+      <div class="card card-accent" style="margin-bottom: 16px;">
+        <h3 style="color: var(--accent);">Part I &mdash; Context & Theory</h3>
+        <ul>
+          <li><strong>1.</strong> Introduction & Motivation</li>
+          <li><strong>2.</strong> Reference Paper Overview</li>
+          <li><strong>3.</strong> Full Pipeline Architecture</li>
+          <li><strong>4.</strong> CASNN Model Architecture</li>
+        </ul>
+      </div>
+      <div class="card card-green">
+        <h3 style="color: var(--green);">Part II &mdash; Implementation</h3>
+        <ul>
+          <li><strong>5.</strong> Dataset & Preprocessing</li>
+          <li><strong>6.</strong> Feature Selection (HMROOA)</li>
+          <li><strong>7.</strong> Training & Optimization</li>
+        </ul>
+      </div>
+    </div>
+    <div>
+      <div class="card card-purple" style="margin-bottom: 16px;">
+        <h3 style="color: var(--purple);">Part III &mdash; Results & Analysis</h3>
+        <ul>
+          <li><strong>8.</strong> Experimental Results</li>
+          <li><strong>9.</strong> Optuna Hyperparameter Search</li>
+          <li><strong>10.</strong> Baseline Comparison</li>
+          <li><strong>11.</strong> Critical Analysis of the Paper</li>
+        </ul>
+      </div>
+      <div class="card card-amber">
+        <h3 style="color: var(--amber);">Part IV &mdash; Platform & Demo</h3>
+        <ul>
+          <li><strong>12.</strong> IoT Platform Architecture</li>
+          <li><strong>13.</strong> Web Dashboard & API</li>
+          <li><strong>14.</strong> Live Demo</li>
+          <li><strong>15.</strong> Conclusion & Future Work</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SLIDE 3: INTRODUCTION
+     ════════════════════════════════════════════════ -->
+<div class="slide" data-slide="2">
+  <h2>1. Introduction & Motivation</h2>
+  <div class="two-col">
+    <div>
+      <h3>The Problem</h3>
+      <ul>
+        <li>Cardiovascular disease (CVD) is the <strong>#1 cause of death globally</strong> &mdash; ~17.9 million deaths/year (WHO)</li>
+        <li>Early detection can reduce mortality by <strong>50%+</strong></li>
+        <li>Traditional diagnosis requires hospital visits, ECG, blood tests &mdash; <strong>not real-time</strong></li>
+        <li>Rural and underserved areas lack cardiologists</li>
+      </ul>
+      <div class="note-green note mt-16">
+        <strong>Key Question:</strong> Can we combine IoT wearables with deep learning to provide continuous, real-time heart disease risk monitoring?
+      </div>
+    </div>
+    <div>
+      <h3>Our Solution</h3>
+      <ul>
+        <li><strong>IoT wearable</strong> continuously streams heart rate, blood pressure, ECG features</li>
+        <li><strong>CASNN</strong> (Cell Attention Spiking Neural Network) &mdash; a bio-inspired neural network that processes signals as <em>spikes</em>, like real neurons</li>
+        <li><strong>Web dashboard</strong> for clinicians to monitor patients in real time</li>
+        <li>Based on IEEE I-SMAC 2024 paper with our own improvements</li>
+      </ul>
+      <div class="three-col mt-24">
+        <div class="card center">
+          <div class="stat-value green">85.5%</div>
+          <div class="stat-label">Test Accuracy</div>
+        </div>
+        <div class="card center">
+          <div class="stat-value purple">0.898</div>
+          <div class="stat-label">AUC Score</div>
+        </div>
+        <div class="card center">
+          <div class="stat-value amber">&lt;50ms</div>
+          <div class="stat-label">Inference Time</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SLIDE 4: REFERENCE PAPER
+     ════════════════════════════════════════════════ -->
+<div class="slide" data-slide="3">
+  <h2>2. Reference Paper</h2>
+  <div class="card card-accent mb-16">
+    <p style="color: var(--text); font-weight: 500; font-size: 1rem;">
+      "An Efficient IoT-based Patient Monitoring System for Heart Disease Prediction and Categorization using Optimized Cell Attention based Spiking Neural Network"
+    </p>
+    <p class="small mt-8" style="color: var(--text-muted);">
+      IEEE I-SMAC 2024 &bull; DOI: 10.1109/I-SMAC61858.2024.10714815
+    </p>
+  </div>
+  <div class="two-col">
+    <div>
+      <h3>Paper's Proposed Pipeline</h3>
+      <div class="pipeline" style="flex-direction: column; align-items: flex-start; gap: 12px;">
+        <div class="pipeline-step" style="width: 100%;">
+          <div class="step-title">1. Data Collection</div>
+          <div class="step-desc">UCI Heart Disease dataset + IoT wearable sensors</div>
+        </div>
+        <div class="pipeline-step" style="width: 100%;">
+          <div class="step-title">2. MLKF Preprocessing</div>
+          <div class="step-desc">Multivariate Laplacian Kalman Filter &mdash; denoise IoT signals</div>
+        </div>
+        <div class="pipeline-step" style="width: 100%;">
+          <div class="step-title">3. Descriptor Extraction</div>
+          <div class="step-desc">Energy, Contrast, Entropy, Correlation features</div>
+        </div>
+        <div class="pipeline-step" style="width: 100%;">
+          <div class="step-title">4. HMROOA Feature Selection</div>
+          <div class="step-desc">Hybrid Mud Ring + Osprey Optimization Algorithm</div>
+        </div>
+        <div class="pipeline-step" style="width: 100%;">
+          <div class="step-title">5. CASNN Classification</div>
+          <div class="step-desc">Cell Attention + Spiking Neural Network</div>
+        </div>
+        <div class="pipeline-step" style="width: 100%;">
+          <div class="step-title">6. WSO Hyperparameter Tuning</div>
+          <div class="step-desc">War Strategy Optimization (pop=100, iter=1000)</div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <h3>Paper's Claimed Results</h3>
+      <table>
+        <tr><th>Metric</th><th>Claimed</th></tr>
+        <tr><td>Accuracy</td><td><strong>99.70%</strong></td></tr>
+        <tr><td>Precision</td><td>99.71%</td></tr>
+        <tr><td>Recall</td><td>99.65%</td></tr>
+        <tr><td>F1-Score</td><td>99.67%</td></tr>
+      </table>
+      <div class="note mt-16">
+        <strong>Important:</strong> We will critically examine these claims later in the presentation. The dataset contains ~70% duplicate rows, which inflates results through data leakage.
+      </div>
+      <h3 class="mt-24">Technologies Referenced</h3>
+      <p>
+        <span class="tag tag-blue">PyTorch</span>
+        <span class="tag tag-green">Scikit-learn</span>
+        <span class="tag tag-purple">SNN</span>
+        <span class="tag tag-amber">IoT</span>
+        <span class="tag tag-red">Kalman Filter</span>
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SLIDE 5: FULL PIPELINE ARCHITECTURE
+     ════════════════════════════════════════════════ -->
+<div class="slide" data-slide="4">
+  <h2>3. Full Pipeline Architecture</h2>
+  <p class="subtitle">End-to-end data flow from raw data to prediction</p>
+  <div style="display:flex; flex-direction:column; align-items:center; gap:6px; margin-top:8px;">
+    <!-- Row 1: two sources -->
+    <div style="display:flex; gap:40px; justify-content:center; width:100%;">
+      <div style="background:var(--bg-card); border:2px solid var(--accent); border-radius:10px; padding:12px 24px; text-align:center; min-width:220px;">
+        <div style="font-weight:700; color:var(--accent); font-size:0.95rem;">CSV Data</div>
+        <div style="color:var(--text-muted); font-size:0.78rem;">heart.csv (1025 rows)</div>
+      </div>
+      <div style="background:var(--bg-card); border:2px solid var(--accent2); border-radius:10px; padding:12px 24px; text-align:center; min-width:220px;">
+        <div style="font-weight:700; color:var(--accent2); font-size:0.95rem;">IoT Wearable</div>
+        <div style="color:var(--text-muted); font-size:0.78rem;">Real-time HR, BP, ECG</div>
+      </div>
+    </div>
+    <svg width="400" height="28" style="flex-shrink:0;"><line x1="120" y1="0" x2="200" y2="24" stroke="#3b82f6" stroke-width="2"/><line x1="280" y1="0" x2="200" y2="24" stroke="#06b6d4" stroke-width="2"/><polygon points="196,24 204,24 200,30" fill="#64748b"/></svg>
+    <!-- Row 2: Preprocessing -->
+    <div style="display:flex; gap:24px; justify-content:center; width:100%;">
+      <div style="background:var(--bg-card); border:2px solid var(--amber); border-radius:10px; padding:10px 20px; text-align:center;">
+        <div style="font-weight:700; color:var(--amber); font-size:0.9rem;">Deduplication</div>
+        <div style="color:var(--text-muted); font-size:0.75rem;">1025 &rarr; 302 unique</div>
+      </div>
+      <div style="background:var(--bg-card); border:2px solid var(--amber); border-radius:10px; padding:10px 20px; text-align:center;">
+        <div style="font-weight:700; color:var(--amber); font-size:0.9rem;">MLKF Denoising</div>
+        <div style="color:var(--text-muted); font-size:0.75rem;">Kalman Filter smoothing</div>
+      </div>
+    </div>
+    <svg width="20" height="20" style="flex-shrink:0;"><line x1="10" y1="0" x2="10" y2="16" stroke="#64748b" stroke-width="2"/><polygon points="6,16 14,16 10,22" fill="#64748b"/></svg>
+    <!-- Row 3: Feature Vector -->
+    <div style="background:var(--bg-card); border:2px solid var(--accent); border-radius:10px; padding:10px 28px; text-align:center;">
+      <div style="font-weight:700; color:var(--accent); font-size:0.9rem;">Feature Vector (13 features)</div>
+      <div style="color:var(--text-muted); font-size:0.75rem;">age, sex, cp, trestbps, chol, fbs, restecg, thalach, exang, oldpeak, slope, ca, thal</div>
+    </div>
+    <svg width="20" height="20" style="flex-shrink:0;"><line x1="10" y1="0" x2="10" y2="16" stroke="#64748b" stroke-width="2"/><polygon points="6,16 14,16 10,22" fill="#64748b"/></svg>
+    <!-- Row 4: HMROOA -->
+    <div style="background:var(--bg-card); border:2px solid var(--green); border-radius:10px; padding:10px 28px; text-align:center;">
+      <div style="font-weight:700; color:var(--green); font-size:0.9rem;">HMROOA Feature Selection</div>
+      <div style="color:var(--text-muted); font-size:0.75rem;">Mud Ring + Osprey optimization &bull; 5-fold CV &bull; 12/13 selected (dropped: exang)</div>
+    </div>
+    <svg width="20" height="20" style="flex-shrink:0;"><line x1="10" y1="0" x2="10" y2="16" stroke="#64748b" stroke-width="2"/><polygon points="6,16 14,16 10,22" fill="#64748b"/></svg>
+    <!-- Row 5: Scaler -->
+    <div style="background:var(--bg-card); border:2px solid var(--accent2); border-radius:10px; padding:10px 28px; text-align:center;">
+      <div style="font-weight:700; color:var(--accent2); font-size:0.9rem;">StandardScaler</div>
+      <div style="color:var(--text-muted); font-size:0.75rem;">Zero-mean, unit-variance normalization</div>
+    </div>
+    <svg width="20" height="20" style="flex-shrink:0;"><line x1="10" y1="0" x2="10" y2="16" stroke="#64748b" stroke-width="2"/><polygon points="6,16 14,16 10,22" fill="#64748b"/></svg>
+    <!-- Row 6: CASNN -->
+    <div style="background:var(--bg-card); border:2px solid var(--red); border-radius:10px; padding:10px 28px; text-align:center;">
+      <div style="font-weight:700; color:var(--red); font-size:0.9rem;">CASNN Classification</div>
+      <div style="color:var(--text-muted); font-size:0.75rem;">Cell Attention + Rate Encoding + 2x LIF Spiking Layers + Decode</div>
+    </div>
+    <svg width="20" height="20" style="flex-shrink:0;"><line x1="10" y1="0" x2="10" y2="16" stroke="#64748b" stroke-width="2"/><polygon points="6,16 14,16 10,22" fill="#64748b"/></svg>
+    <!-- Row 7: Output -->
+    <div style="background:linear-gradient(135deg, rgba(16,185,129,0.15), rgba(6,182,212,0.15)); border:2px solid var(--green); border-radius:10px; padding:12px 32px; text-align:center;">
+      <div style="font-weight:700; color:var(--green); font-size:0.95rem;">Risk Score 0 &ndash; 1</div>
+      <div style="color:var(--text-muted); font-size:0.78rem;">low &bull; moderate &bull; high &bull; critical</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SLIDE 6: CASNN MODEL ARCHITECTURE
+     ════════════════════════════════════════════════ -->
+<div class="slide" data-slide="5">
+  <h2>4. CASNN Model Architecture</h2>
+  <p class="subtitle">Cell Attention Spiking Neural Network &mdash; bio-inspired classification</p>
+  <div class="two-col">
+    <div>
+      <div style="display:flex; flex-direction:column; align-items:center; gap:5px; background:var(--bg-code); border:1px solid var(--border); border-radius:12px; padding:18px 14px;">
+        <!-- Input -->
+        <div style="background:var(--bg-card); border:2px solid var(--accent); border-radius:8px; padding:8px 18px; text-align:center; width:90%;">
+          <div style="font-weight:700; color:var(--accent); font-size:0.82rem;">Input x</div>
+          <div style="color:var(--text-muted); font-size:0.7rem;">12 selected features, scaled</div>
+        </div>
+        <svg width="16" height="14"><line x1="8" y1="0" x2="8" y2="10" stroke="#64748b" stroke-width="1.5"/><polygon points="5,10 11,10 8,14" fill="#64748b"/></svg>
+        <!-- Attention + Encoding side by side -->
+        <div style="display:flex; gap:8px; width:90%;">
+          <div style="flex:1; background:var(--bg-card); border:2px solid var(--amber); border-radius:8px; padding:8px 10px; text-align:center;">
+            <div style="font-weight:700; color:var(--amber); font-size:0.78rem;">Cell Attention</div>
+            <div style="color:var(--text-muted); font-size:0.65rem;">Linear &rarr; ReLU &rarr; Linear &rarr; Sigmoid</div>
+            <div style="color:var(--text-muted); font-size:0.65rem;">Output: weights <strong style="color:var(--amber);">a</strong></div>
+          </div>
+          <div style="flex:1; background:var(--bg-card); border:2px solid var(--accent2); border-radius:8px; padding:8px 10px; text-align:center;">
+            <div style="font-weight:700; color:var(--accent2); font-size:0.78rem;">Rate Encoding</div>
+            <div style="color:var(--text-muted); font-size:0.65rem;">sigmoid(x) &rarr; probability p</div>
+            <div style="color:var(--text-muted); font-size:0.65rem;">Spike train <strong style="color:var(--accent2);">S</strong> (T&times;B&times;12)</div>
+          </div>
+        </div>
+        <svg width="16" height="14"><line x1="8" y1="0" x2="8" y2="10" stroke="#64748b" stroke-width="1.5"/><polygon points="5,10 11,10 8,14" fill="#64748b"/></svg>
+        <!-- Multiply -->
+        <div style="background:rgba(16,185,129,0.12); border:2px solid var(--green); border-radius:8px; padding:6px 18px; text-align:center; width:70%;">
+          <div style="font-weight:700; color:var(--green); font-size:0.82rem;">S = S &times; a</div>
+          <div style="color:var(--text-muted); font-size:0.65rem;">Apply attention to spike train</div>
+        </div>
+        <svg width="16" height="14"><line x1="8" y1="0" x2="8" y2="10" stroke="#64748b" stroke-width="1.5"/><polygon points="5,10 11,10 8,14" fill="#64748b"/></svg>
+        <!-- LIF 1 -->
+        <div style="background:var(--bg-card); border:2px solid var(--red); border-radius:8px; padding:8px 14px; text-align:center; width:90%;">
+          <div style="font-weight:700; color:var(--red); font-size:0.78rem;">LIF Layer 1 &nbsp;<span style="color:var(--text-muted); font-weight:400;">(12 &rarr; 64)</span></div>
+          <div style="color:var(--text-muted); font-size:0.65rem;">mem = &beta;&middot;mem + W&middot;h &nbsp;|&nbsp; spike if mem &gt; thr &nbsp;|&nbsp; reset</div>
+        </div>
+        <svg width="16" height="14"><line x1="8" y1="0" x2="8" y2="10" stroke="#64748b" stroke-width="1.5"/><polygon points="5,10 11,10 8,14" fill="#64748b"/></svg>
+        <!-- LIF 2 -->
+        <div style="background:var(--bg-card); border:2px solid var(--red); border-radius:8px; padding:8px 14px; text-align:center; width:90%;">
+          <div style="font-weight:700; color:var(--red); font-size:0.78rem;">LIF Layer 2 &nbsp;<span style="color:var(--text-muted); font-weight:400;">(64 &rarr; 64)</span></div>
+          <div style="color:var(--text-muted); font-size:0.65rem;">Same LIF dynamics, deeper features</div>
+        </div>
+        <svg width="16" height="14"><line x1="8" y1="0" x2="8" y2="10" stroke="#64748b" stroke-width="1.5"/><polygon points="5,10 11,10 8,14" fill="#64748b"/></svg>
+        <!-- Rate Decode -->
+        <div style="background:var(--bg-card); border:2px solid var(--amber); border-radius:8px; padding:6px 18px; text-align:center; width:70%;">
+          <div style="font-weight:700; color:var(--amber); font-size:0.78rem;">Rate Decoding</div>
+          <div style="color:var(--text-muted); font-size:0.65rem;">rate = sum(spikes) / T</div>
+        </div>
+        <svg width="16" height="14"><line x1="8" y1="0" x2="8" y2="10" stroke="#64748b" stroke-width="1.5"/><polygon points="5,10 11,10 8,14" fill="#64748b"/></svg>
+        <!-- Output -->
+        <div style="background:linear-gradient(135deg, rgba(16,185,129,0.15), rgba(6,182,212,0.15)); border:2px solid var(--green); border-radius:8px; padding:8px 18px; text-align:center; width:90%;">
+          <div style="font-weight:700; color:var(--green); font-size:0.82rem;">Output &nbsp; Linear(64 &rarr; 2)</div>
+          <div style="color:var(--text-muted); font-size:0.65rem;">Softmax &rarr; P(healthy), P(disease)</div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <h3>Key Concepts Explained</h3>
+      <div class="card card-accent mb-16">
+        <h3 style="font-size: 1rem;">Spiking Neural Network (SNN)</h3>
+        <p class="small">Unlike traditional ANNs that pass continuous values, SNNs communicate via <strong>binary spikes</strong> (0 or 1), mimicking real biological neurons. The LIF (Leaky Integrate-and-Fire) neuron accumulates input in a membrane potential; when it crosses a threshold, it fires a spike and resets.</p>
+      </div>
+      <div class="card card-green mb-16">
+        <h3 style="font-size: 1rem;">Cell Attention</h3>
+        <p class="small">A learned weighting mechanism that tells the network <strong>which input features matter most</strong> for each patient. Think of it as the network learning to "pay more attention" to certain symptoms.</p>
+      </div>
+      <div class="card card-purple mb-16">
+        <h3 style="font-size: 1rem;">Surrogate Gradient</h3>
+        <p class="small">Spikes are binary (non-differentiable), so we can't use standard backpropagation. We use a <strong>sigmoid surrogate</strong>: during the backward pass, we pretend the spike function is a smooth sigmoid, allowing gradient flow for training.</p>
+      </div>
+      <div class="card card-amber">
+        <h3 style="font-size: 1rem;">Rate Encoding / Decoding</h3>
+        <p class="small"><strong>Encoding:</strong> Convert continuous features to spike trains &mdash; higher values fire more often. <strong>Decoding:</strong> Count total spikes over T timesteps to get the output firing rate.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SLIDE 7: DATASET & PREPROCESSING
+     ════════════════════════════════════════════════ -->
+<div class="slide" data-slide="6">
+  <h2>5. Dataset & Preprocessing</h2>
+  <div class="two-col">
+    <div>
+      <h3>UCI Heart Disease (Kaggle)</h3>
+      <table>
+        <tr><th>Property</th><th>Value</th></tr>
+        <tr><td>Source</td><td>Kaggle / UCI ML Repository</td></tr>
+        <tr><td>Raw rows</td><td>1,025</td></tr>
+        <tr><td>Duplicate rows</td><td>723 (70.5%!)</td></tr>
+        <tr><td>Unique rows</td><td><strong>302</strong></td></tr>
+        <tr><td>Features</td><td>13 clinical attributes</td></tr>
+        <tr><td>Target</td><td>Binary: 0 = healthy, 1 = disease</td></tr>
+        <tr><td>Class split</td><td>138 healthy / 164 disease</td></tr>
+      </table>
+      <div class="note mt-16">
+        <strong>Critical Finding:</strong> The raw Kaggle CSV contains 723 duplicate rows. Training/testing without deduplication causes severe data leakage &mdash; duplicates appear in both train and test sets, inflating accuracy to ~99%.
+      </div>
+    </div>
+    <div>
+      <h3>The 13 Features</h3>
+      <table style="font-size: 0.85rem;">
+        <tr><th>Feature</th><th>Description</th><th>Source</th></tr>
+        <tr><td><code>age</code></td><td>Patient age in years</td><td><span class="tag tag-blue">Profile</span></td></tr>
+        <tr><td><code>sex</code></td><td>0=Female, 1=Male</td><td><span class="tag tag-blue">Profile</span></td></tr>
+        <tr><td><code>cp</code></td><td>Chest pain type (0-3)</td><td><span class="tag tag-purple">Clinician</span></td></tr>
+        <tr><td><code>trestbps</code></td><td>Resting blood pressure</td><td><span class="tag tag-green">Wearable</span></td></tr>
+        <tr><td><code>chol</code></td><td>Serum cholesterol</td><td><span class="tag tag-purple">Clinician</span></td></tr>
+        <tr><td><code>fbs</code></td><td>Fasting blood sugar &gt;120</td><td><span class="tag tag-purple">Clinician</span></td></tr>
+        <tr><td><code>restecg</code></td><td>Resting ECG result</td><td><span class="tag tag-green">Wearable</span></td></tr>
+        <tr><td><code>thalach</code></td><td>Max heart rate achieved</td><td><span class="tag tag-green">Wearable</span></td></tr>
+        <tr><td><code>exang</code></td><td>Exercise-induced angina</td><td><span class="tag tag-purple">Clinician</span></td></tr>
+        <tr><td><code>oldpeak</code></td><td>ST depression (ECG)</td><td><span class="tag tag-green">Wearable</span></td></tr>
+        <tr><td><code>slope</code></td><td>Slope of peak ST</td><td><span class="tag tag-green">Wearable</span></td></tr>
+        <tr><td><code>ca</code></td><td>Major vessels (fluoroscopy)</td><td><span class="tag tag-purple">Clinician</span></td></tr>
+        <tr><td><code>thal</code></td><td>Thalassemia result</td><td><span class="tag tag-purple">Clinician</span></td></tr>
+      </table>
+      <h3 class="mt-16">Data Split (75/25 stratified)</h3>
+      <p><strong>Train:</strong> 169 &bull; <strong>Val:</strong> 57 &bull; <strong>Test:</strong> 76</p>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SLIDE 8: FEATURE SELECTION (HMROOA)
+     ════════════════════════════════════════════════ -->
+<div class="slide" data-slide="7">
+  <h2>6. Feature Selection &mdash; HMROOA</h2>
+  <p class="subtitle">Hybrid Mud Ring + Osprey Optimization Algorithm</p>
+  <div class="two-col">
+    <div>
+      <h3>How It Works</h3>
+      <ul>
+        <li><strong>Population:</strong> 20 candidate feature masks (binary vectors of length 13)</li>
+        <li><strong>Iterations:</strong> 40 rounds of evolution</li>
+        <li>Each mask is a subset of features to keep</li>
+        <li>Two phases per iteration:
+          <ul style="margin-top:4px;">
+            <li><strong>Exploitation (60%):</strong> Flip bits toward the best-known mask</li>
+            <li><strong>Exploration (40%):</strong> Random bit flips to discover new subsets</li>
+          </ul>
+        </li>
+      </ul>
+      <h3 class="mt-24">Fitness Function</h3>
+      <div class="code-block">
+fitness = accuracy - lambda * (k / D)
+
+accuracy: 5-fold stratified CV with
+          Logistic Regression
+lambda:   0.02 (feature penalty)
+k:        number of selected features
+D:        total features (13)
+      </div>
+      <p class="small mt-8">This balances accuracy with parsimony &mdash; fewer features is better if accuracy is similar.</p>
+    </div>
+    <div>
+      <h3>Result</h3>
+      <div class="card card-green mb-16">
+        <p style="color: var(--green); font-weight: 700; font-size: 1.1rem;">Selected: 12 of 13 features</p>
+        <p class="small mt-8">Dropped: <code>exang</code> (exercise-induced angina)</p>
+        <p class="small mt-8">Best CV accuracy: <strong>86.7%</strong></p>
+        <p class="small">Fitness score: 0.849</p>
+      </div>
+      <h3>Why Drop <code>exang</code>?</h3>
+      <ul>
+        <li><code>exang</code> is binary (yes/no) with limited information gain</li>
+        <li>Its signal is partially captured by <code>oldpeak</code> and <code>slope</code> (both ECG-derived)</li>
+        <li>Removing it reduces noise without losing predictive power</li>
+      </ul>
+      <h3 class="mt-24">Improvement Over Paper</h3>
+      <div class="note-blue note">
+        The paper evaluates feature masks on a <strong>single 57-sample validation fold</strong>. We improved this to <strong>5-fold stratified cross-validation</strong> over the full train+val set, giving much more stable fitness estimates.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SLIDE 9: TRAINING & OPTIMIZATION
+     ════════════════════════════════════════════════ -->
+<div class="slide" data-slide="8">
+  <h2>7. Training & Optimization</h2>
+  <div class="two-col">
+    <div>
+      <h3>Training Configuration</h3>
+      <table>
+        <tr><th>Hyperparameter</th><th>Value</th><th>Rationale</th></tr>
+        <tr><td>Learning Rate</td><td><code>0.001</code></td><td>Adam default, stable for SNN</td></tr>
+        <tr><td>Timesteps</td><td><code>25</code></td><td>Enough for rate encoding</td></tr>
+        <tr><td>Hidden Dim</td><td><code>32</code></td><td>Small to avoid overfitting on 169 samples</td></tr>
+        <tr><td>LIF Threshold</td><td><code>1.0</code></td><td>Standard SNN threshold</td></tr>
+        <tr><td>Beta (decay)</td><td><code>0.9</code></td><td>Standard membrane decay</td></tr>
+        <tr><td>Batch Size</td><td><code>32</code></td><td>Common for small datasets</td></tr>
+        <tr><td>Max Epochs</td><td><code>200</code></td><td>With early stopping</td></tr>
+        <tr><td>Patience</td><td><code>25</code></td><td>Epochs before early stop</td></tr>
+      </table>
+    </div>
+    <div>
+      <h3>Training Techniques</h3>
+      <div class="card card-accent mb-16">
+        <h3 style="font-size: 0.95rem;">Class-Weighted Loss</h3>
+        <p class="small"><code>CrossEntropyLoss</code> with inverse-frequency weights to handle the 138/164 class imbalance. Prevents the model from always predicting the majority class.</p>
+      </div>
+      <div class="card card-green mb-16">
+        <h3 style="font-size: 0.95rem;">Cosine Annealing LR</h3>
+        <p class="small">Learning rate starts at 0.001 and smoothly decays following a cosine curve to 0.00001. This allows fast initial learning and fine-grained optimization later.</p>
+      </div>
+      <div class="card card-purple mb-16">
+        <h3 style="font-size: 0.95rem;">Gradient Clipping</h3>
+        <p class="small"><code>clip_grad_norm_(max_norm=1.0)</code> &mdash; prevents exploding gradients, especially important with surrogate gradient SNNs.</p>
+      </div>
+      <div class="card card-amber">
+        <h3 style="font-size: 0.95rem;">Early Stopping</h3>
+        <p class="small">Monitor validation AUC; stop if no improvement for 25 epochs. Restore best model weights. Actual training: ~27-52 epochs.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SLIDE 10: RESULTS
+     ════════════════════════════════════════════════ -->
+<div class="slide" data-slide="9">
+  <h2>8. Experimental Results</h2>
+  <div class="three-col" style="margin-bottom: 24px;">
+    <div class="card center">
+      <div class="stat-value green">85.5%</div>
+      <div class="stat-label">Test Accuracy</div>
+    </div>
+    <div class="card center">
+      <div class="stat-value purple">0.898</div>
+      <div class="stat-label">AUC-ROC</div>
+    </div>
+    <div class="card center">
+      <div class="stat-value amber">Epoch 27</div>
+      <div class="stat-label">Best Epoch (early stopped at 52)</div>
+    </div>
+  </div>
+  <div class="two-col">
+    <div>
+      <h3>Classification Report (Test Set, n=76)</h3>
+      <table>
+        <tr><th>Class</th><th>Precision</th><th>Recall</th><th>F1</th><th>Support</th></tr>
+        <tr><td>0 (Healthy)</td><td>0.85</td><td>0.83</td><td>0.84</td><td>35</td></tr>
+        <tr><td>1 (Disease)</td><td>0.86</td><td>0.88</td><td>0.87</td><td>41</td></tr>
+        <tr style="border-top: 2px solid var(--border);"><td><strong>Macro Avg</strong></td><td><strong>0.86</strong></td><td><strong>0.85</strong></td><td><strong>0.85</strong></td><td>76</td></tr>
+      </table>
+      <div class="note-green note mt-16">
+        <strong>Balanced performance:</strong> The model is not biased toward either class &mdash; precision and recall are similar for both healthy and disease groups. This is critical for a medical application.
+      </div>
+    </div>
+    <div>
+      <h3>Training Curve Highlights</h3>
+      <div class="code-block" style="font-size: 0.8rem;">
+Epoch   1/200 | loss: 0.6974 | val_auc: 0.717
+Epoch  10/200 | loss: 0.6674 | val_auc: 0.887
+Epoch  20/200 | loss: 0.4799 | val_auc: 0.944  *
+Epoch  27/200 | loss: 0.3800 | val_auc: 0.944  * best
+Epoch  30/200 | loss: 0.3312 | val_auc: 0.938
+Epoch  40/200 | loss: 0.3004 | val_auc: 0.933
+Epoch  52/200 | EARLY STOP (patience=25)
+
+* Model checkpoint saved at epoch 27
+      </div>
+      <p class="small mt-8">The model converges quickly (epoch ~10-20) then the validation metric plateaus, indicating the model has learned the signal and early stopping correctly prevents overfitting.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SLIDE 11: OPTUNA EXPERIMENT
+     ════════════════════════════════════════════════ -->
+<div class="slide" data-slide="10">
+  <h2>9. Hyperparameter Optimization &mdash; Optuna</h2>
+  <p class="subtitle">Bayesian optimization with TPE sampler, 40 trials, median pruning</p>
+  <div class="two-col">
+    <div>
+      <h3>Search Space</h3>
+      <table>
+        <tr><th>Parameter</th><th>Range</th><th>Type</th></tr>
+        <tr><td>Learning Rate</td><td>[0.0001, 0.005]</td><td>Log-uniform</td></tr>
+        <tr><td>Timesteps</td><td>[10, 60]</td><td>Integer</td></tr>
+        <tr><td>Hidden Dim</td><td>[32, 128] step 16</td><td>Integer</td></tr>
+        <tr><td>Threshold</td><td>[0.6, 1.2]</td><td>Float</td></tr>
+        <tr><td>Beta</td><td>[0.8, 0.99]</td><td>Float</td></tr>
+        <tr><td>Batch Size</td><td>{16, 32, 64}</td><td>Categorical</td></tr>
+      </table>
+      <h3 class="mt-24">Optuna's Best Found Parameters</h3>
+      <div class="code-block" style="font-size: 0.82rem;">
+lr       = 0.000433
+timesteps = 58
+hidden   = 112
+thr      = 0.959
+beta     = 0.830
+batch    = 64
+      </div>
+    </div>
+    <div>
+      <h3>Results Comparison</h3>
+      <table>
+        <tr><th>Config</th><th>Val AUC</th><th>Test Acc</th><th>Test AUC</th></tr>
+        <tr class="best-row"><td><strong>Hand-picked</strong></td><td>0.944</td><td><strong>85.5%</strong></td><td><strong>0.898</strong></td></tr>
+        <tr><td>Optuna best</td><td><strong>0.967</strong></td><td>68.4%</td><td>0.861</td></tr>
+      </table>
+      <h3 class="mt-24">Analysis: Why Optuna Did Worse</h3>
+      <div class="note mt-8">
+        <strong>Validation set overfitting.</strong> The val set has only 57 samples. Optuna optimized 40 trials against those 57 data points, finding a config that memorizes validation noise rather than learning generalizable patterns.
+      </div>
+      <ul class="mt-16">
+        <li>Optuna chose <code>hidden=112</code> (3.5x bigger) and <code>timesteps=58</code> (2.3x more) &mdash; <strong>too much capacity</strong> for 169 training samples</li>
+        <li>Test accuracy dropped from 85.5% to 68.4%</li>
+        <li>This is a <strong>known limitation</strong> of automated HP search on small datasets</li>
+      </ul>
+      <div class="note-green note mt-16">
+        <strong>Lesson:</strong> On small datasets (&lt;300 samples), conservative manually-selected hyperparameters informed by domain knowledge often outperform automated search.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SLIDE 12: BASELINES
+     ════════════════════════════════════════════════ -->
+<div class="slide" data-slide="11">
+  <h2>10. Baseline Comparison</h2>
+  <p class="subtitle">Same features, same train/test split, different models</p>
+  <div class="two-col">
+    <div>
+      <table style="font-size: 1rem;">
+        <tr><th>Model</th><th>Test Accuracy</th><th>Test AUC</th></tr>
+        <tr class="best-row"><td><strong>CASNN (ours)</strong></td><td><strong>85.5%</strong></td><td><strong>0.898</strong></td></tr>
+        <tr><td>MLP (sklearn, 64-32)</td><td>84.2%</td><td>0.886</td></tr>
+        <tr><td>Logistic Regression</td><td>77.6%</td><td>0.868</td></tr>
+        <tr><td>CASNN + Descriptors</td><td>78.9%</td><td>0.889</td></tr>
+        <tr><td>CASNN + Grid Search</td><td>80.3%</td><td>0.877</td></tr>
+        <tr><td>CASNN + Optuna</td><td>68.4%</td><td>0.861</td></tr>
+      </table>
+      <div class="note-green note mt-24">
+        <strong>CASNN outperforms all baselines.</strong> It beats Logistic Regression by +7.9% accuracy and +3.0% AUC, and edges out MLP by +1.3% accuracy and +1.2% AUC.
+      </div>
+    </div>
+    <div>
+      <h3>Key Observations</h3>
+      <ul>
+        <li><strong>CASNN > MLP:</strong> The spiking architecture with attention provides a modest but consistent edge over a standard neural network</li>
+        <li><strong>CASNN > Logistic Regression:</strong> Nonlinear decision boundaries capture more complex heart disease patterns</li>
+        <li><strong>Descriptors hurt:</strong> Adding energy/contrast/entropy/correlation features <em>decreased</em> accuracy by 6.6% &mdash; they add noise on this small dataset</li>
+        <li><strong>Published SOTA on deduplicated UCI:</strong> 83-87% accuracy. Our 85.5% is competitive with the state of the art</li>
+      </ul>
+      <h3 class="mt-24">Context</h3>
+      <p>These results are on a <strong>single train/test split</strong> of 302 unique samples (76 test). Results may vary &plusmn;2-3% across different random seeds. For a rigorous evaluation, K-fold cross-validation over the full pipeline would be recommended.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SLIDE 13: CRITICAL ANALYSIS OF PAPER
+     ════════════════════════════════════════════════ -->
+<div class="slide" data-slide="12">
+  <h2>11. Critical Analysis of the Reference Paper</h2>
+  <p class="subtitle">Honest assessment &mdash; what matches, what doesn't, and why</p>
+  <div class="scroll-content">
+    <div class="two-col">
+      <div>
+        <h3>Paper Loyalty Assessment</h3>
+        <table style="font-size: 0.85rem;">
+          <tr><th>Component</th><th>Status</th></tr>
+          <tr><td>Dataset (UCI Heart Disease)</td><td><span class="tag tag-green">Faithful</span></td></tr>
+          <tr><td>75/25 Train/Test split</td><td><span class="tag tag-green">Faithful</span></td></tr>
+          <tr><td>MLKF preprocessing</td><td><span class="tag tag-green">Implemented</span> (disabled for static data)</td></tr>
+          <tr><td>Descriptor features</td><td><span class="tag tag-amber">Implemented</span> (hurts accuracy)</td></tr>
+          <tr><td>HMROOA feature selection</td><td><span class="tag tag-amber">Simplified</span> approximation</td></tr>
+          <tr><td>CASNN architecture</td><td><span class="tag tag-amber">Core matches</span> (2 vs 5 layers)</td></tr>
+          <tr><td>Surrogate gradient SNN</td><td><span class="tag tag-green">Faithful</span></td></tr>
+          <tr><td>CrossEntropy + Softmax</td><td><span class="tag tag-green">Faithful</span></td></tr>
+          <tr><td>WSO hyperparameter tuning</td><td><span class="tag tag-red">Not implemented</span></td></tr>
+        </table>
+      </div>
+      <div>
+        <h3>Why the Paper Claims 99.7%</h3>
+        <div class="card card-red mb-16">
+          <h3 style="color: var(--red); font-size: 1rem;">Data Leakage via Duplicates</h3>
+          <p class="small">The Kaggle CSV has <strong>723 duplicate rows out of 1025</strong> (70.5%). Without deduplication, the same patients appear in both training and test sets. The model "predicts" by memorizing, not learning.</p>
+          <p class="small mt-8">After deduplication: only 302 unique samples remain. Published state-of-the-art on this clean dataset is <strong>83-87%</strong> accuracy.</p>
+        </div>
+        <h3>Design Choices We Changed</h3>
+        <ul style="font-size: 0.9rem;">
+          <li><strong>5 &rarr; 2 LIF layers:</strong> 5 layers massively overfits on 169 training samples</li>
+          <li><strong>Stochastic &rarr; Deterministic eval encoding:</strong> Eliminates prediction variance at inference time</li>
+          <li><strong>Single-fold &rarr; 5-fold CV</strong> for feature selection fitness</li>
+          <li><strong>Added:</strong> class weights, gradient clipping, cosine LR, early stopping</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note mt-24" style="font-size: 0.95rem;">
+      <strong>Our Position:</strong> The paper's pipeline concept is sound &mdash; MLKF for IoT denoising + metaheuristic feature selection + SNN classification is a valid architecture. However, the reported 99.7% accuracy is not reproducible on clean data. Our 85.5% on deduplicated data with proper evaluation is a more honest and trustworthy result.
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SLIDE 14: BUGS FOUND AND FIXED
+     ════════════════════════════════════════════════ -->
+<div class="slide" data-slide="13">
+  <h2>11b. Key Bugs Discovered & Fixed</h2>
+  <p class="subtitle">18 issues found during implementation &mdash; here are the most critical</p>
+  <div class="scroll-content">
+    <div class="two-col">
+      <div>
+        <div class="card card-red mb-16">
+          <h3 style="color: var(--red); font-size: 0.95rem;">Bug #1: Test Data Never Scaled</h3>
+          <p class="small"><code>StandardScaler</code> was fit on training data but <strong>never applied to test data</strong>. Raw features passed through sigmoid saturated to ~1.0, producing identical spike trains for all patients. Result: <strong>50% accuracy, AUC 0.50</strong> (random chance).</p>
+          <p class="small mt-8"><strong>Fix:</strong> <code>X_test = scaler.transform(X_test)</code></p>
+        </div>
+        <div class="card card-red mb-16">
+          <h3 style="color: var(--red); font-size: 0.95rem;">Bug #2: 723 Duplicate Rows</h3>
+          <p class="small">Raw dataset has 70% duplicates causing train/test leakage.</p>
+          <p class="small mt-8"><strong>Fix:</strong> <code>df.drop_duplicates()</code> before split</p>
+        </div>
+        <div class="card card-amber mb-16">
+          <h3 style="color: var(--amber); font-size: 0.95rem;">Bug #3: Stochastic Eval Encoding</h3>
+          <p class="small">Bernoulli spike encoding at eval time meant predictions varied randomly for the same patient.</p>
+          <p class="small mt-8"><strong>Fix:</strong> Deterministic encoding during <code>model.eval()</code></p>
+        </div>
+      </div>
+      <div>
+        <div class="card card-amber mb-16">
+          <h3 style="color: var(--amber); font-size: 0.95rem;">Bug #4: 5 LIF Layers Overfitting</h3>
+          <p class="small">Paper specifies 5 hidden layers, but on 169 samples this creates massive overfitting (train acc 100%, test acc ~60%).</p>
+          <p class="small mt-8"><strong>Fix:</strong> Reduced to 2 hidden layers</p>
+        </div>
+        <div class="card card-amber mb-16">
+          <h3 style="color: var(--amber); font-size: 0.95rem;">Bug #5: Feature Selection on Single Fold</h3>
+          <p class="small">HMROOA evaluated candidates on a single 57-sample validation fold &mdash; extremely noisy.</p>
+          <p class="small mt-8"><strong>Fix:</strong> 5-fold stratified CV for fitness evaluation</p>
+        </div>
+        <div class="card card-accent mb-16">
+          <h3 style="color: var(--accent); font-size: 0.95rem;">Other Fixes</h3>
+          <ul class="small">
+            <li>No gradient clipping &rarr; Added <code>clip_grad_norm_(1.0)</code></li>
+            <li>No LR scheduling &rarr; Added Cosine Annealing</li>
+            <li>No class weighting &rarr; Added inverse-frequency weights</li>
+            <li>No early stopping in some code paths &rarr; Added everywhere</li>
+            <li>Validation data leak in tuning mode &rarr; Fixed</li>
+            <li>UCI/Kaggle encoding mismatch &rarr; Auto-detection + harmonization</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SLIDE 15: IOT PLATFORM ARCHITECTURE
+     ════════════════════════════════════════════════ -->
+<div class="slide" data-slide="14">
+  <h2>12. IoT Platform Architecture</h2>
+  <p class="subtitle">Hybrid approach: wearable + clinician data combined for prediction</p>
+  <!-- IoT Platform Architecture — Visual Diagram -->
+  <div style="display:flex; flex-direction:column; align-items:center; gap:6px; margin-bottom:16px;">
+    <!-- Row 1: Two input sources -->
+    <div style="display:flex; gap:60px; justify-content:center; width:100%;">
+      <div style="background:var(--bg-card); border:2px solid var(--accent2); border-radius:10px; padding:12px 22px; text-align:center; min-width:210px;">
+        <div style="font-weight:700; color:var(--accent2); font-size:0.92rem;">IoT Wearable Device</div>
+        <div style="color:var(--text-muted); font-size:0.72rem;">HR, BP, ECG features</div>
+        <div style="color:var(--text-dim); font-size:0.68rem; margin-top:3px; font-family:'JetBrains Mono',monospace;">POST /api/wearable</div>
+      </div>
+      <div style="background:var(--bg-card); border:2px solid var(--amber); border-radius:10px; padding:12px 22px; text-align:center; min-width:210px;">
+        <div style="font-weight:700; color:var(--amber); font-size:0.92rem;">Clinician Dashboard</div>
+        <div style="color:var(--text-muted); font-size:0.72rem;">chol, fbs, cp, ca, thal</div>
+        <div style="color:var(--text-dim); font-size:0.68rem; margin-top:3px; font-family:'JetBrains Mono',monospace;">POST /api/predict</div>
+      </div>
+    </div>
+    <!-- Converging arrows -->
+    <svg width="400" height="24" style="flex-shrink:0;"><line x1="120" y1="0" x2="200" y2="20" stroke="#06b6d4" stroke-width="2"/><line x1="280" y1="0" x2="200" y2="20" stroke="#f59e0b" stroke-width="2"/><polygon points="196,20 204,20 200,26" fill="#64748b"/></svg>
+    <!-- Server box -->
+    <div style="background:var(--bg-code); border:2px solid var(--accent); border-radius:14px; padding:16px 20px; width:92%; position:relative;">
+      <!-- Server title bar -->
+      <div style="text-align:center; margin-bottom:12px;">
+        <span style="font-weight:700; color:var(--accent); font-size:0.92rem; letter-spacing:0.02em;">FastAPI Server</span>
+        <span style="color:var(--text-muted); font-size:0.72rem; margin-left:6px; font-family:'JetBrains Mono',monospace;">server.py</span>
+      </div>
+      <!-- Server internals: row of 3 modules -->
+      <div style="display:flex; gap:10px; justify-content:center; margin-bottom:10px;">
+        <div style="flex:1; background:var(--bg-card); border:1.5px solid var(--accent2); border-radius:8px; padding:8px 10px; text-align:center;">
+          <div style="font-weight:600; color:var(--accent2); font-size:0.78rem;">Wearable Buffer</div>
+          <div style="color:var(--text-muted); font-size:0.65rem;">Store latest readings per device_id</div>
+        </div>
+        <div style="flex:1; background:var(--bg-card); border:1.5px solid var(--green); border-radius:8px; padding:8px 10px; text-align:center;">
+          <div style="font-weight:600; color:var(--green); font-size:0.78rem;">Feature Assembly</div>
+          <div style="color:var(--text-muted); font-size:0.65rem;">Wearable + profile + clinician &rarr; 13 features</div>
+        </div>
+        <div style="flex:1; background:var(--bg-card); border:1.5px solid var(--purple); border-radius:8px; padding:8px 10px; text-align:center;">
+          <div style="font-weight:600; color:var(--purple); font-size:0.78rem;">Model Service</div>
+          <div style="color:var(--text-muted); font-size:0.65rem;">Load CASNN + scaler + mask from checkpoint</div>
+        </div>
+      </div>
+      <!-- Arrow down to selection + inference -->
+      <div style="display:flex; justify-content:center;">
+        <svg width="16" height="16" style="flex-shrink:0;"><line x1="8" y1="0" x2="8" y2="12" stroke="#64748b" stroke-width="1.5"/><polygon points="5,12 11,12 8,16" fill="#64748b"/></svg>
+      </div>
+      <!-- Feature Selection + CASNN Inference row -->
+      <div style="display:flex; gap:12px; justify-content:center; margin:6px 0;">
+        <div style="flex:1; background:var(--bg-card); border:1.5px solid var(--amber); border-radius:8px; padding:8px 12px; text-align:center;">
+          <div style="font-weight:600; color:var(--amber); font-size:0.78rem;">Feature Selection</div>
+          <div style="color:var(--text-muted); font-size:0.65rem;">Apply saved mask (12 of 13 features)</div>
+        </div>
+        <!-- Horizontal arrow -->
+        <div style="display:flex; align-items:center;">
+          <svg width="36" height="14"><line x1="0" y1="7" x2="30" y2="7" stroke="#64748b" stroke-width="1.5"/><polygon points="30,4 30,10 36,7" fill="#64748b"/></svg>
+        </div>
+        <div style="flex:1; background:var(--bg-card); border:1.5px solid var(--red); border-radius:8px; padding:8px 12px; text-align:center;">
+          <div style="font-weight:600; color:var(--red); font-size:0.78rem;">CASNN Inference</div>
+          <div style="color:var(--text-muted); font-size:0.65rem;">Encode &rarr; Attention &rarr; LIF &rarr; Decode</div>
+        </div>
+      </div>
+      <!-- Arrow down to risk score -->
+      <div style="display:flex; justify-content:center;">
+        <svg width="16" height="16" style="flex-shrink:0;"><line x1="8" y1="0" x2="8" y2="12" stroke="#64748b" stroke-width="1.5"/><polygon points="5,12 11,12 8,16" fill="#64748b"/></svg>
+      </div>
+      <!-- Risk Score output -->
+      <div style="display:flex; justify-content:center;">
+        <div style="background:linear-gradient(135deg, rgba(16,185,129,0.12), rgba(6,182,212,0.12)); border:2px solid var(--green); border-radius:8px; padding:8px 28px; text-align:center;">
+          <div style="font-weight:700; color:var(--green); font-size:0.85rem;">Risk Score 0.0 &ndash; 1.0</div>
+          <div style="color:var(--text-muted); font-size:0.65rem;">+ Risk Level (low / moderate / high / critical)</div>
+        </div>
+      </div>
+    </div>
+    <!-- Diverging arrows out of server -->
+    <svg width="400" height="24" style="flex-shrink:0;"><line x1="200" y1="0" x2="120" y2="20" stroke="#06b6d4" stroke-width="2"/><line x1="200" y1="0" x2="280" y2="20" stroke="#10b981" stroke-width="2"/><polygon points="116,18 124,18 120,24" fill="#06b6d4"/><polygon points="276,18 284,18 280,24" fill="#10b981"/></svg>
+    <!-- Row: Two outputs -->
+    <div style="display:flex; gap:60px; justify-content:center; width:100%;">
+      <div style="background:var(--bg-card); border:2px solid var(--accent2); border-radius:10px; padding:10px 20px; text-align:center; min-width:200px;">
+        <div style="font-weight:700; color:var(--accent2); font-size:0.85rem;">Wearable Status</div>
+        <div style="color:var(--text-muted); font-size:0.68rem;">Buffered readings &bull; History (last 60)</div>
+      </div>
+      <div style="background:var(--bg-card); border:2px solid var(--green); border-radius:10px; padding:10px 20px; text-align:center; min-width:200px;">
+        <div style="font-weight:700; color:var(--green); font-size:0.85rem;">Prediction Result</div>
+        <div style="color:var(--text-muted); font-size:0.68rem;">risk_score, risk_level, label, confidence</div>
+      </div>
+    </div>
+  </div>
+  <div class="three-col">
+    <div class="card card-green">
+      <h3 style="font-size: 0.95rem;">Wearable Features (5)</h3>
+      <p class="small">thalach (HR), trestbps (BP), restecg, oldpeak, slope</p>
+      <p class="small mt-8">Streamed every 1-3 seconds from smartwatch/chest strap</p>
+    </div>
+    <div class="card card-purple">
+      <h3 style="font-size: 0.95rem;">Clinician Features (6)</h3>
+      <p class="small">cp, chol, fbs, exang, ca, thal</p>
+      <p class="small mt-8">Entered once via dashboard form (requires lab results)</p>
+    </div>
+    <div class="card card-accent">
+      <h3 style="font-size: 0.95rem;">Profile Features (2)</h3>
+      <p class="small">age, sex</p>
+      <p class="small mt-8">Set once per patient during registration</p>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SLIDE 16: WEB DASHBOARD & API
+     ════════════════════════════════════════════════ -->
+<div class="slide" data-slide="15">
+  <h2>13. Web Dashboard & API</h2>
+  <div class="two-col">
+    <div>
+      <h3>API Endpoints</h3>
+      <table style="font-size: 0.9rem;">
+        <tr><th>Method</th><th>Endpoint</th><th>Description</th></tr>
+        <tr><td><span class="tag tag-green">GET</span></td><td><code>/</code></td><td>Dashboard UI</td></tr>
+        <tr><td><span class="tag tag-blue">POST</span></td><td><code>/api/predict</code></td><td>Full prediction</td></tr>
+        <tr><td><span class="tag tag-blue">POST</span></td><td><code>/api/wearable</code></td><td>Wearable stream</td></tr>
+        <tr><td><span class="tag tag-green">GET</span></td><td><code>/api/status</code></td><td>Server + model info</td></tr>
+        <tr><td><span class="tag tag-green">GET</span></td><td><code>/api/history</code></td><td>Recent predictions</td></tr>
+        <tr><td><span class="tag tag-green">GET</span></td><td><code>/api/features</code></td><td>Feature metadata</td></tr>
+      </table>
+      <h3 class="mt-24">Example API Call</h3>
+      <div class="code-block" style="font-size: 0.78rem;">
+POST /api/predict
+{
+  "age": 63, "sex": 1, "cp": 3,
+  "trestbps": 145, "chol": 233,
+  "fbs": 1, "restecg": 0,
+  "thalach": 150, "exang": 0,
+  "oldpeak": 2.3, "slope": 0,
+  "ca": 0, "thal": 1
+}
+
+Response:
+{
+  "prediction_label": "Heart Disease Detected",
+  "risk_score": 0.781,
+  "risk_level": "high",
+  "inference_time_ms": 16.3
+}
+      </div>
+    </div>
+    <div>
+      <h3>Dashboard Features</h3>
+      <div class="card card-accent mb-16">
+        <h3 style="font-size: 0.95rem;">Patient Input Form</h3>
+        <p class="small">Split into 3 sections: Profile (age, sex), Wearable (HR, BP, ECG), Clinician (chol, fbs, etc.). Each field has validation ranges and helpful labels.</p>
+      </div>
+      <div class="card card-green mb-16">
+        <h3 style="font-size: 0.95rem;">Real-Time ECG Canvas</h3>
+        <p class="small">Animated ECG waveform visualization that changes color based on risk level (green/amber/red). Responds in real time to predictions.</p>
+      </div>
+      <div class="card card-purple mb-16">
+        <h3 style="font-size: 0.95rem;">Risk Gauge</h3>
+        <p class="small">Circular gauge showing 0-100% risk score with color gradient. Risk levels: Low (&lt;30%), Moderate (30-60%), High (60-80%), Critical (&gt;80%).</p>
+      </div>
+      <div class="card card-amber">
+        <h3 style="font-size: 0.95rem;">Prediction History</h3>
+        <p class="small">Table of all recent predictions with timestamps, risk scores, and risk levels. Enables tracking patient risk over time.</p>
+      </div>
+      <h3 class="mt-16">Technology Stack</h3>
+      <p>
+        <span class="tag tag-blue">FastAPI</span>
+        <span class="tag tag-green">Uvicorn</span>
+        <span class="tag tag-purple">PyTorch</span>
+        <span class="tag tag-amber">HTML/CSS/JS</span>
+        <span class="tag tag-red">CUDA</span>
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SLIDE 17: WEARABLE SIMULATOR
+     ════════════════════════════════════════════════ -->
+<div class="slide" data-slide="16">
+  <h2>13b. Wearable Device Simulator</h2>
+  <p class="subtitle">Demonstrates how a real IoT wearable would interact with the system</p>
+  <div class="two-col">
+    <div>
+      <h3>Patient Profiles</h3>
+      <div class="card card-green mb-16">
+        <h3 style="font-size: 0.95rem; color: var(--green);">Healthy Profile</h3>
+        <p class="small">35-year-old female, active lifestyle. HR ~165 bpm max, BP ~115 mmHg, minimal ST depression. Expected prediction: <strong>Low risk</strong>.</p>
+      </div>
+      <div class="card card-amber mb-16">
+        <h3 style="font-size: 0.95rem; color: var(--amber);">Moderate Risk Profile</h3>
+        <p class="small">55-year-old male, some risk factors. HR ~140 bpm, BP ~140 mmHg, cholesterol 250, 1 vessel. Expected prediction: <strong>Moderate risk</strong>.</p>
+      </div>
+      <div class="card card-red">
+        <h3 style="font-size: 0.95rem; color: var(--red);">High Risk Profile</h3>
+        <p class="small">68-year-old male, multiple risk factors. HR ~110 bpm, BP ~165 mmHg, cholesterol 310, 3 vessels, exercise angina. Expected: <strong>High/Critical risk</strong>.</p>
+      </div>
+    </div>
+    <div>
+      <h3>How It Works</h3>
+      <div class="code-block" style="font-size: 0.8rem;">
+# Start the simulator
+python simulator.py --patient high --predict
+
+# Output:
+#   HR    BP    ST    Status               Risk
+  110   165   3.2   Heart Disease Detected HIGH (78%)
+  108   168   3.1   Heart Disease Detected HIGH (81%)
+  113   162   3.3   Heart Disease Detected HIGH (76%)
+  ...
+      </div>
+      <h3 class="mt-16">Realistic Signal Simulation</h3>
+      <ul>
+        <li><strong>Heart rate:</strong> Sinusoidal variation + Gaussian noise (simulates activity cycles)</li>
+        <li><strong>Blood pressure:</strong> Slower drift + noise</li>
+        <li><strong>ST depression:</strong> Small random variation</li>
+        <li>Each reading is HTTP POSTed to <code>/api/wearable</code></li>
+        <li>With <code>--predict</code>, also triggers full prediction via <code>/api/predict</code></li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SLIDE 18: LIVE DEMO INSTRUCTIONS
+     ════════════════════════════════════════════════ -->
+<div class="slide" data-slide="17">
+  <h2>14. Live Demo</h2>
+  <p class="subtitle">How to run the full system</p>
+  <div class="two-col">
+    <div>
+      <h3>Step 1: Train the Model</h3>
+      <div class="code-block" style="font-size: 0.75rem;">
+.\venv\Scripts\python.exe model.py ^
+  --csv data/heart.csv ^
+  --use_mlkf 0 --use_descriptors 0 ^
+  --lr 0.001 --timesteps 25 --hidden 32 ^
+  --thr 1.0 --beta 0.9 --batch 32 ^
+  --epochs 200 --patience 25 ^
+  --early_stop 1 --metric auc ^
+  --tune 0 --optuna 0 --device cuda
+      </div>
+      <p class="small mt-8">Produces: <code>casnn_selected_features.pt</code> + <code>selected_mask.npy</code></p>
+      <h3 class="mt-24">Step 2: Start the Server</h3>
+      <div class="code-block" style="font-size: 0.78rem;">
+.\venv\Scripts\python.exe -m uvicorn ^
+  server:app --host 0.0.0.0 --port 8000
+      </div>
+      <p class="small mt-8">Dashboard at: <code>http://localhost:8000</code></p>
+    </div>
+    <div>
+      <h3>Step 3: Open Dashboard</h3>
+      <ul>
+        <li>Navigate to <code>http://localhost:8000</code></li>
+        <li>Fill in patient data in the form</li>
+        <li>Click "Predict" to get risk score</li>
+        <li>Observe ECG visualization and risk gauge</li>
+      </ul>
+      <h3 class="mt-24">Step 4: Run Wearable Simulator</h3>
+      <div class="code-block" style="font-size: 0.78rem;">
+# In a second terminal:
+.\venv\Scripts\python.exe simulator.py ^
+  --patient moderate --predict --interval 2
+      </div>
+      <p class="small mt-8">Watch real-time readings appear in the dashboard history.</p>
+      <h3 class="mt-24">Verified Endpoints</h3>
+      <p class="small">
+        <span class="tag tag-green">GET /api/status</span> &rarr; model_loaded: true, device: cuda<br>
+        <span class="tag tag-blue">POST /api/predict</span> &rarr; risk_score, risk_level, inference ~16-50ms<br>
+        <span class="tag tag-blue">POST /api/wearable</span> &rarr; buffers readings per device
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SLIDE 19: PROJECT STRUCTURE
+     ════════════════════════════════════════════════ -->
+<div class="slide" data-slide="18">
+  <h2>14b. Project Structure</h2>
+  <div class="two-col">
+    <div>
+      <div class="code-block" style="font-size: 0.82rem; line-height: 1.8;">
+patient_monitoring_model/
+  |
+  +-- data/
+  |     +-- heart.csv              # UCI dataset (1025 rows)
+  |
+  +-- templates/
+  |     +-- index.html             # Dashboard UI (~1500 lines)
+  |
+  +-- model.py                     # ML pipeline (~1000 lines)
+  |     - Data loading & dedup
+  |     - MLKF preprocessing
+  |     - Descriptor extraction
+  |     - HMROOA feature selection
+  |     - CASNN model definition
+  |     - Training loop
+  |     - Optuna integration
+  |     - Baselines
+  |
+  +-- server.py                    # FastAPI backend (~430 lines)
+  |     - Model loading & inference
+  |     - REST API endpoints
+  |     - Wearable data buffering
+  |
+  +-- simulator.py                 # IoT simulator (~180 lines)
+  |     - 3 patient profiles
+  |     - Realistic signal generation
+  |
+  +-- casnn_selected_features.pt   # Trained model checkpoint
+  +-- selected_mask.npy            # Feature selection mask
+  +-- requirements.txt             # Dependencies
+  +-- venv/                        # Python 3.10 virtual env
+      </div>
+    </div>
+    <div>
+      <h3>Lines of Code Summary</h3>
+      <table>
+        <tr><th>File</th><th>Lines</th><th>Purpose</th></tr>
+        <tr><td><code>model.py</code></td><td>~1,000</td><td>Complete ML pipeline</td></tr>
+        <tr><td><code>server.py</code></td><td>~430</td><td>Web API + model serving</td></tr>
+        <tr><td><code>index.html</code></td><td>~1,500</td><td>Dashboard (HTML+CSS+JS)</td></tr>
+        <tr><td><code>simulator.py</code></td><td>~180</td><td>Wearable simulator</td></tr>
+        <tr style="border-top: 2px solid var(--border);"><td><strong>Total</strong></td><td><strong>~3,110</strong></td><td></td></tr>
+      </table>
+      <h3 class="mt-24">Key Dependencies</h3>
+      <table style="font-size: 0.9rem;">
+        <tr><th>Package</th><th>Version</th><th>Purpose</th></tr>
+        <tr><td>Python</td><td>3.10</td><td>Runtime</td></tr>
+        <tr><td>PyTorch</td><td>2.5.1+cu121</td><td>CASNN model</td></tr>
+        <tr><td>scikit-learn</td><td>latest</td><td>Preprocessing, baselines</td></tr>
+        <tr><td>FastAPI</td><td>latest</td><td>Web server</td></tr>
+        <tr><td>Uvicorn</td><td>latest</td><td>ASGI server</td></tr>
+        <tr><td>Optuna</td><td>latest</td><td>HP optimization</td></tr>
+        <tr><td>pykalman</td><td>latest</td><td>MLKF filter</td></tr>
+        <tr><td>CUDA</td><td>12.1</td><td>GPU acceleration</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SLIDE 20: CONCLUSION
+     ════════════════════════════════════════════════ -->
+<div class="slide" data-slide="19">
+  <h2>15. Conclusion</h2>
+  <div class="two-col">
+    <div>
+      <h3>What We Achieved</h3>
+      <ul>
+        <li>Implemented the full pipeline from the IEEE I-SMAC 2024 paper: MLKF &rarr; Descriptors &rarr; HMROOA &rarr; CASNN</li>
+        <li>Found and fixed <strong>18 critical bugs</strong> including data leakage, missing test scaling, and stochastic eval encoding</li>
+        <li>Achieved <strong>85.5% accuracy / 0.898 AUC</strong> on properly deduplicated data &mdash; competitive with published state-of-the-art</li>
+        <li>Built a complete <strong>IoT monitoring platform</strong>: FastAPI server, web dashboard, wearable simulator</li>
+        <li>Demonstrated that the paper's 99.7% claim is <strong>not reproducible</strong> due to data leakage from duplicates</li>
+      </ul>
+      <h3 class="mt-24">Key Takeaways</h3>
+      <div class="card card-green">
+        <ul class="small">
+          <li>Data quality matters more than model complexity</li>
+          <li>Small datasets require conservative architectures</li>
+          <li>Automated HP search can overfit on tiny validation sets</li>
+          <li>Spiking Neural Networks are viable for tabular medical data</li>
+          <li>Always deduplicate before splitting into train/test</li>
+        </ul>
+      </div>
+    </div>
+    <div>
+      <h3>Final Results Summary</h3>
+      <div class="three-col" style="margin-bottom: 20px;">
+        <div class="card center">
+          <div class="stat-value green" style="font-size: 2rem;">85.5%</div>
+          <div class="stat-label">Accuracy</div>
+        </div>
+        <div class="card center">
+          <div class="stat-value purple" style="font-size: 2rem;">0.898</div>
+          <div class="stat-label">AUC</div>
+        </div>
+        <div class="card center">
+          <div class="stat-value amber" style="font-size: 2rem;">12/13</div>
+          <div class="stat-label">Features</div>
+        </div>
+      </div>
+      <h3>Future Work</h3>
+      <ul>
+        <li><strong>K-fold cross-validation</strong> over the full pipeline for more robust evaluation</li>
+        <li><strong>Implement WSO</strong> (War Strategy Optimization) for paper-faithful HP tuning</li>
+        <li><strong>Real hardware integration</strong> with Arduino/ESP32 + pulse sensor for actual IoT deployment</li>
+        <li><strong>Larger datasets</strong> (MIMIC-III, PhysioNet) to test scalability</li>
+        <li><strong>Multi-class categorization</strong> (severity levels) instead of binary prediction</li>
+        <li><strong>Federated learning</strong> for privacy-preserving multi-hospital training</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SLIDE 21: THANK YOU
+     ════════════════════════════════════════════════ -->
+<div class="slide title-slide" data-slide="20">
+  <h1>
+    Thank You
+  </h1>
+  <p class="subtitle" style="max-width: 600px; margin: 0 auto 24px;">
+    Questions?
+  </p>
+  <div class="three-col" style="max-width: 700px; margin: 0 auto;">
+    <div class="card center">
+      <div class="stat-value" style="font-size: 1.8rem;">3,110+</div>
+      <div class="stat-label">Lines of Code</div>
+    </div>
+    <div class="card center">
+      <div class="stat-value green" style="font-size: 1.8rem;">18</div>
+      <div class="stat-label">Bugs Fixed</div>
+    </div>
+    <div class="card center">
+      <div class="stat-value purple" style="font-size: 1.8rem;">0.898</div>
+      <div class="stat-label">AUC Score</div>
+    </div>
+  </div>
+  <p class="mt-24" style="color: var(--text-muted); font-size: 0.9rem;">
+    Reference: IEEE I-SMAC 2024 &bull; DOI: 10.1109/I-SMAC61858.2024.10714815
+  </p>
+</div>
+
+</div><!-- /deck -->
+
+<!-- Navigation Bar -->
+<div class="nav-bar">
+  <button id="btnPrev" onclick="navigate(-1)">&larr; Previous</button>
+  <span class="page-info" id="pageInfo">1 / 21</span>
+  <button id="btnNext" onclick="navigate(1)">Next &rarr;</button>
+</div>
+
+<script>
+// ── Slide Navigation ──
+const slides = document.querySelectorAll('.slide');
+const total = slides.length;
+let current = 0;
+
+function showSlide(idx) {
+  if (idx < 0 || idx >= total) return;
+  slides[current].classList.remove('active');
+  slides[current].classList.add('exiting');
+  setTimeout(() => slides[current].classList.remove('exiting'), 400);
+  
+  current = idx;
+  slides[current].classList.add('active');
+  
+  document.getElementById('pageInfo').textContent = `${current + 1} / ${total}`;
+  document.getElementById('btnPrev').disabled = current === 0;
+  document.getElementById('btnNext').disabled = current === total - 1;
+  document.getElementById('progressBar').style.width = `${((current + 1) / total) * 100}%`;
+}
+
+function navigate(dir) {
+  showSlide(current + dir);
+}
+
+// Keyboard navigation
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+    e.preventDefault();
+    navigate(1);
+  } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+    e.preventDefault();
+    navigate(-1);
+  } else if (e.key === 'Home') {
+    e.preventDefault();
+    showSlide(0);
+  } else if (e.key === 'End') {
+    e.preventDefault();
+    showSlide(total - 1);
+  }
+});
+
+// Click to advance (not on buttons/links)
+document.querySelector('.deck').addEventListener('click', e => {
+  if (e.target.closest('.nav-bar') || e.target.closest('button') || e.target.closest('a') || e.target.closest('.scroll-content')) return;
+  const rect = document.querySelector('.deck').getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  if (x > rect.width * 0.5) navigate(1);
+  else navigate(-1);
+});
+
+// Initialize
+showSlide(0);
+</script>
+
+</body>
+</html>
